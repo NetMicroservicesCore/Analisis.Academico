@@ -2,18 +2,35 @@
 <html lang="es">
 <head>
     <meta charset="utf-8" />
+    <link rel="icon" type="image/png" href="~/img/cardenal.png" asp-append-version="true" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Panorama académico · Atlas</title>
+    <title>Panorama académico · SAMMVS</title>
+    <script>
+        document.documentElement.classList.add("initial-loading");
+        window.addEventListener("load", () => requestAnimationFrame(() => requestAnimationFrame(() =>
+            document.documentElement.classList.remove("initial-loading"))), { once: true });
+    </script>
+    <script defer src="~/lib/chartjs/chart.umd.js" asp-append-version="true"></script>
+    <script defer src="~/js/panorama-charts.js" asp-append-version="true"></script>
     <script src="~/js/panorama.js" asp-append-version="true" defer></script>
     <environment include="Development"><link rel="stylesheet" href="~/css/main-css.css" asp-append-version="true" /></environment>
     <environment exclude="Development"><link rel="stylesheet" href="~/css/main-css.min.css" asp-append-version="true" /></environment>
 </head>
 <body>
 <a class="skip" href="#principal">Saltar al contenido</a>
-<header class="mast"><div class="shell nav">
-    <a class="brand" asp-controller="Home" asp-action="Index"><span class="mark" aria-hidden="true">▥</span> Atlas <small>Académico</small></a>
-    <a class="navitem" href="#principal">Panorama</a>
-    <button id="tema" type="button" aria-label="Cambiar tema" title="Cambiar tema">◐ <span>Tema</span></button>
-</div></header>
+<aside class="rail">
+    <a class="brand" asp-controller="Home" asp-action="Index"><img src="~/img/cardenal.png" asp-append-version="true" alt="" width="48" height="48" /> SAMMVS</a>
+    <nav aria-label="Secciones del dashboard">
+        <a href="#principal"><span aria-hidden="true">▦</span> Panorama</a>
+        @if ((Model as Analisis.Academico.Models.PanoramaViewModel)?.Informe is not null)
+        {
+            <a href="#trayectoria"><span aria-hidden="true">▤</span> Trayectoria</a>
+            <a href="#motivos"><span aria-hidden="true">⇄</span> Continuidad</a>
+            <a href="#perfil"><span aria-hidden="true">◎</span> Perfil estudiantil</a>
+            <a href="#rendimiento"><span aria-hidden="true">▥</span> Aprovechamiento</a>
+        }
+    </nav>
+</aside>
+<header class="topline"><span>Sistema Analítico del Modelo Mixto Virtual Síncrona</span><button id="tema" type="button" aria-label="Cambiar tema">◐ &nbsp; Tema</button></header>
 <main class="shell" id="principal">@RenderBody()</main>
 </body></html>

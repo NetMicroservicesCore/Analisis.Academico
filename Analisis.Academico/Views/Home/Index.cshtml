@@ -40,6 +40,19 @@ else
         else { <p>Pendiente de corte</p> }
         </article>
     }
+    </div>
+    <div class="analysis-grid">
+        <article class="surface panel"><h3>Trayectoria por sexo</h3>
+            <p class="chart-caption">Estudiantes por indicador</p>
+            <div class="plot" hidden><canvas data-chart="trayectoria" aria-hidden="true"></canvas></div>
+            <details><summary>Ver cifras</summary><partial name="_Distribucion" model="informe.Indicadores.Where(i => i.Dato is not null).Select(i => i.Dato!).ToArray()" /></details>
+        </article>
+        <article class="surface panel composition"><h3>Composición del ingreso</h3>
+            <p class="chart-caption">Estudiantes que iniciaron</p>
+            <div class="plot ring" hidden><canvas data-chart="ingreso" aria-hidden="true"></canvas>
+            <div class="ring-value"><b>@informe.Indicadores[0].Dato!.Total</b><span>estudiantes</span></div></div>
+            <div class="keys"><span>Mujeres <b>@informe.Indicadores[0].Dato!.Mujeres</b></span><span>Hombres <b>@informe.Indicadores[0].Dato!.Hombres</b></span></div>
+        </article>
     </div></section>
 <section aria-labelledby="motivos"><h2 id="motivos">Bajas y continuidad</h2>
     <div class="pair">
@@ -52,11 +65,7 @@ else
         }
         else
         {
-            @foreach (var fila in serie.Filas)
-            {
-                <div class="barrow"><span>@fila.Nombre</span><strong>@fila.Total</strong>
-                <div class="track" aria-hidden="true"><i style="width:@(100 * fila.Total / serie.Filas.Sum(x => x.Total))%"></i></div></div>
-            }
+            <div class="plot compact" hidden><canvas data-chart="motivos" aria-hidden="true"></canvas></div>
             <partial name="_Distribucion" model="serie.Filas" />
         }</article>
     }

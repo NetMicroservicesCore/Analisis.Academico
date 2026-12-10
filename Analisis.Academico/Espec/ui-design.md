@@ -25,3 +25,19 @@ Esta guía define la presentación del [CU-00](requirements.md). La lectura comi
 - Font Awesome es opcional. Si se adopta, distribuir los iconos utilizados y su licencia con el proyecto. Dar nombre accesible a los controles que solo tengan icono.
 - Nombrar la hoja principal **main-css**. Mantener la fuente editable en `wwwroot/css/main-css.css` y generar `wwwroot/css/main-css.min.css` para producción. Cargar únicamente la variante correspondiente al entorno desde el layout.
 - Tailwind CSS es opcional. Si se elige, compilar sus clases durante la construcción del paquete minificado. Verificar en el navegador que estilos, fuentes e iconos se sirven desde el proyecto sin solicitudes a CDN.
+
+## Línea visual del CU-00
+
+Usar superficies blancas sobre gris azulado y, en modo oscuro, superficies azul pizarra. Reservar el índigo para la acción principal, el foco y la primera serie. Usar turquesa para la segunda serie y acompañar los colores con etiquetas. Roboto local: cuerpo de 14 px, etiquetas de 12–13 px, títulos de sección de 18 px y título de página de 22–30 px.
+
+En escritorio, disponer navegación lateral, filtros, seis indicadores y dos gráficas de síntesis antes de los desgloses. En tableta la navegación pasa arriba; en móvil los paneles se apilan y la navegación permite desplazamiento horizontal dentro de su contenedor. Mantener áreas de control cómodas aunque el texto sea compacto.
+
+Servir Chart.js desde el proyecto con su licencia. Usar barras agrupadas para comparar sexos, anillo para composición, y barras horizontales para causas y medias. Mostrar la escala completa de 0 a 10 para calificaciones. Conservar cifras textuales, actualizar ejes al cambiar de tema y respetar movimiento reducido. Las tarjetas reservan su tamaño y muestran esqueletos durante la carga inicial y la navegación por filtros; liberar la vista al estar lista, sin imponer una demora fija.
+
+## Identidad del sistema
+
+Usar SAMMVS en la navegación y el nombre Sistema Analítico del Modelo Mixto Virtual Síncrona en el encabezado. El emblema es el busto del cardenal en PNG transparente, de 48 px en la barra, con las mismas proporciones en ambos temas.
+
+El cardenal lleva una placa de vidrio neutro con reflejo diagonal, borde fino y sombra suave. Adaptar la transparencia al tema y realzar el borde al pasar el puntero o enfocar el enlace con teclado.
+
+Las seis tarjetas de trayectoria retoman el reflejo diagonal y el borde interior del cardenal con menor intensidad. Aplicar la transparencia únicamente al fondo y verificar contraste mínimo de 4.5:1 en cifras y etiquetas en ambos temas.
