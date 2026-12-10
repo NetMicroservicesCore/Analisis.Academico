@@ -12,3 +12,9 @@ El proyecto analizará información académica. Los actores, las fuentes de dato
 | Término o regla | Definición acordada | Módulo propietario | Requisito y criterio | Ejemplo verificable |
 | --- | --- | --- | --- | --- |
 | Por completar en el primer caso de uso | Pendiente | Pendiente | Pendiente | Pendiente |
+
+## Reglas ilustrativas de CU-00
+
+La población de referencia del perfil son las inscripciones al inicio del cuatrimestre seleccionado. Cada fila ficticia representa una inscripción distinta. La muestra supone que quienes carecen de baja concluyeron y disponen de calificaciones finales. Una calificación menor que 6 sobre 10 se considera no acreditada en la demostración. La no continuidad se cuenta entre quienes concluyeron y tienen un motivo registrado después del corte de reinscripción.
+
+El aprovechamiento es la media aritmética por asignatura o grupo sobre las calificaciones de quienes concluyeron, redondeada a un decimal (mitades hacia arriba). En Administración, ocho calificaciones suman 61 y la media ilustrativa es 7.6. Estas definiciones solo rigen los datos de demostración; las reglas institucionales se acordarán al revisar la fuente real.

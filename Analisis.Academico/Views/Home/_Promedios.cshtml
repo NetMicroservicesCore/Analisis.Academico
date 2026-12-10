@@ -1,0 +1,15 @@
+@model IReadOnlyList<Panorama.Application.Promedio>
+@using System.Globalization
+@foreach (var fila in Model)
+{
+    <div class="barrow"><span>@fila.Nombre</span><strong>@fila.Valor.ToString("0.0", CultureInfo.GetCultureInfo("es-MX"))</strong>
+        <div class="track" aria-hidden="true"><i style="width:@((fila.Valor * 10).ToString(CultureInfo.InvariantCulture))%"></i></div>
+    </div>
+}
+<details><summary>Ver tabla de resultados</summary>
+<table><thead><tr><th>Concepto</th><th>Calificaciones</th><th>Media / 10</th></tr></thead><tbody>
+@foreach (var fila in Model)
+{
+    <tr><th scope="row">@fila.Nombre</th><td>@fila.Evaluaciones</td><td>@fila.Valor.ToString("0.0", CultureInfo.GetCultureInfo("es-MX"))</td></tr>
+}
+</tbody></table></details>

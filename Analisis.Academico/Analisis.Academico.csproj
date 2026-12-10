@@ -16,4 +16,9 @@
     <Folder Include="Espec\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Panorama.Application\Panorama.Application.csproj" />
+    <ProjectReference Include="..\Panorama.Infrastructure\Panorama.Infrastructure.csproj" />
+  </ItemGroup>
+
 </Project>

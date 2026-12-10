@@ -1,8 +1,86 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model PanoramaViewModel
+@using System.Globalization
+@{
+    Layout = "_PanoramaLayout";
+    var informe = Model.Informe;
+    var cultura = CultureInfo.GetCultureInfo("es-MX");
+    var programa = Model.Programas.Single(p => p.Id == Model.Programa);
+    var periodo = Model.Periodos.Single(p => p.Id == Model.Periodo);
 }
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="heading">
+    <div><div class="eyebrow"><span class="dot"></span> Dirección académica</div><h1>Panorama académico</h1>
+    <p>@programa.Nombre <span class="divider">/</span> @periodo.Nombre</p></div>
+    <div class="source"><strong>Datos de demostración</strong><span>@(informe is null ? "Corte no disponible" : "Corte al " + informe.Corte.ToString("dd MMM yyyy", cultura))</span></div>
+</section>
+<form method="get" class="filters surface" id="filtros" asp-action="Index">
+    <label>Programa educativo<select name="programa" id="programa">@foreach (var item in Model.Programas)
+    { <option value="@item.Id" selected="@(Model.Programa == item.Id)">@item.Nombre</option> }</select></label>
+    <label>Cuatrimestre<select name="periodo" id="periodo">@foreach (var item in Model.Periodos)
+    { <option value="@item.Id" selected="@(Model.Periodo == item.Id)">@item.Nombre</option> }</select></label>
+    <button class="primary" type="submit">Aplicar filtros <span aria-hidden="true">→</span></button>
+</form>
+<p id="estado-carga" class="sr" role="status"></p>
+@if (Model.ErrorFuente || informe is null)
+{
+    <section class="surface panel"><h2>@(Model.ErrorFuente ? "Fuente no disponible" : "Sin registros")</h2>
+    <p>@(Model.ErrorFuente ? "No se pudo leer la fuente. Vuelve a aplicar los filtros para reintentar." : "Elige otro programa o cuatrimestre para consultar la muestra.")</p></section>
+}
+else
+{
+    <section aria-labelledby="trayectoria"><h2 id="trayectoria">Trayectoria estudiantil</h2>
+    <div class="metrics">
+    @foreach (var indicador in informe.Indicadores)
+    {
+        <article class="metric surface"><h3>@indicador.Nombre</h3>
+        @if (indicador.Dato is { } dato)
+        {
+            <div class="number">@dato.Total <small>@(dato.Total == 1 ? "estudiante" : "estudiantes")</small></div>
+            <div class="split"><span><b>@dato.Mujeres</b> @(dato.Mujeres == 1 ? "mujer" : "mujeres")</span><span><b>@dato.Hombres</b> @(dato.Hombres == 1 ? "hombre" : "hombres")</span></div>
+        }
+        else { <p>Pendiente de corte</p> }
+        </article>
+    }
+    </div></section>
+<section aria-labelledby="motivos"><h2 id="motivos">Bajas y continuidad</h2>
+    <div class="pair">
+    @foreach (var serie in new[] { (Titulo: "Causas de baja", Filas: informe.Bajas), (Titulo: "Motivos de no continuidad", Filas: informe.NoContinuidad) })
+    {
+        <article class="surface panel"><h3>@serie.Titulo</h3>
+        @if (serie.Filas.Count == 0)
+        {
+            <p>@(serie.Titulo == "Motivos de no continuidad" && informe.Indicadores.Last().Dato is null ? "Pendiente de corte" : "0 estudiantes")</p>
+        }
+        else
+        {
+            @foreach (var fila in serie.Filas)
+            {
+                <div class="barrow"><span>@fila.Nombre</span><strong>@fila.Total</strong>
+                <div class="track" aria-hidden="true"><i style="width:@(100 * fila.Total / serie.Filas.Sum(x => x.Total))%"></i></div></div>
+            }
+            <partial name="_Distribucion" model="serie.Filas" />
+        }</article>
+    }
+    </div></section>
+    <section aria-labelledby="perfil"><h2 id="perfil">Perfil estudiantil</h2><div class="surface panel">
+    <p class="sub">Población de referencia · @informe.Indicadores[0].Dato!.Total estudiantes que iniciaron.</p>
+    <label class="enhanced" hidden>Dimensión<select id="dimension">@foreach (var dimension in informe.Perfil.Keys)
+    { <option>@dimension</option> }</select></label>
+    @foreach (var dimension in informe.Perfil)
+    {
+        <div data-dimension="@dimension.Key"><h3>@dimension.Key</h3><partial name="_Distribucion" model="dimension.Value" />
+        @if (dimension.Key == "Origen")
+        {
+            <label class="enhanced" hidden>Estado<select id="estado">@foreach (var estado in informe.Municipios.Keys)
+            { <option>@estado</option> }</select></label>
+            @foreach (var estado in informe.Municipios)
+            {
+                <div data-estado="@estado.Key"><h4>Municipios de @estado.Key</h4><partial name="_Distribucion" model="estado.Value" /></div>
+            }
+        }</div>
+    }
+    </div></section>
+    <section aria-labelledby="rendimiento"><h2 id="rendimiento">Aprovechamiento académico</h2>
+    <p class="sub">Ejemplo · Media simple de calificaciones finales de quienes concluyeron, con igual peso por calificación. Escala de 0 a 10.</p>
+    <div class="pair"><article class="surface panel"><h3>Por asignatura</h3><partial name="_Promedios" model="informe.Asignaturas" /></article>
+    <article class="surface panel alt"><h3>Por grupo</h3><partial name="_Promedios" model="informe.Grupos" /></article></div></section>
+}

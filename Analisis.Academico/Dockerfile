@@ -13,6 +13,9 @@ FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["Analisis.Academico/Analisis.Academico.csproj", "Analisis.Academico/"]
+COPY ["Panorama.Domain/Panorama.Domain.csproj", "Panorama.Domain/"]
+COPY ["Panorama.Application/Panorama.Application.csproj", "Panorama.Application/"]
+COPY ["Panorama.Infrastructure/Panorama.Infrastructure.csproj", "Panorama.Infrastructure/"]
 RUN dotnet restore "./Analisis.Academico/Analisis.Academico.csproj"
 COPY . .
 WORKDIR "/src/Analisis.Academico"

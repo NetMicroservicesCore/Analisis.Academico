@@ -1,3 +1,4 @@
+using Panorama.Application;
 using System.Diagnostics;
 using Analisis.Academico.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -13,9 +14,27 @@ namespace Analisis.Academico.Controllers
             _logger = logger;
         }
 
-        public IActionResult Index()
+        public IActionResult Index([FromServices] IFuentePanorama fuente, [FromServices] ConsultarPanorama consulta,
+            string? programa, string? periodo)
         {
-            return View();
+            programa ??= fuente.Programas[0].Id;
+            periodo ??= fuente.Periodos[0].Id;
+            if (!fuente.Programas.Any(p => p.Id == programa) || !fuente.Periodos.Any(p => p.Id == periodo))
+            {
+                return BadRequest("Programa o cuatrimestre desconocido.");
+            }
+
+            try
+            {
+                var informe = consulta.Ejecutar(programa, periodo);
+                return View(new PanoramaViewModel(programa, periodo, fuente.Programas, fuente.Periodos, informe, false));
+            }
+            catch (Exception error) when (error is IOException or InvalidDataException)
+            {
+                _logger.LogError(error, "No se pudo leer la fuente del panorama académico.");
+                Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                return View(new PanoramaViewModel(programa, periodo, fuente.Programas, fuente.Periodos, null, true));
+            }
         }
 
         public IActionResult Privacy()

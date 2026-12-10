@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Panorama académico · Atlas</title>
+    <script src="~/js/panorama.js" asp-append-version="true" defer></script>
+    <environment include="Development"><link rel="stylesheet" href="~/css/main-css.css" asp-append-version="true" /></environment>
+    <environment exclude="Development"><link rel="stylesheet" href="~/css/main-css.min.css" asp-append-version="true" /></environment>
+</head>
+<body>
+<a class="skip" href="#principal">Saltar al contenido</a>
+<header class="mast"><div class="shell nav">
+    <a class="brand" asp-controller="Home" asp-action="Index"><span class="mark" aria-hidden="true">▥</span> Atlas <small>Académico</small></a>
+    <a class="navitem" href="#principal">Panorama</a>
+    <button id="tema" type="button" aria-label="Cambiar tema" title="Cambiar tema">◐ <span>Tema</span></button>
+</div></header>
+<main class="shell" id="principal">@RenderBody()</main>
+</body></html>

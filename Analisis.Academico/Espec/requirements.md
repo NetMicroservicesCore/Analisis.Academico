@@ -20,7 +20,7 @@ Registrar criterios para el recorrido principal y para las condiciones de error 
 
 ## CU-00 · Consultar el panorama académico por programa y cuatrimestre
 
-**Estado:** propuesta en borrador. **Actor propuesto:** integrante de la alta dirección académica. **Objetivo:** identificar en qué programa, grupo o asignatura conviene profundizar al revisar la trayectoria y el aprovechamiento estudiantil.
+**Estado:** prototipo implementado y probado con la fuente sintética. Pendiente de validación funcional por Dirección. **Actor propuesto:** integrante de la alta dirección académica. **Objetivo:** identificar en qué programa, grupo o asignatura conviene profundizar al revisar la trayectoria y el aprovechamiento estudiantil.
 
 **Precondición y entradas.** Para la propuesta se utilizará un conjunto sintético identificado como demostración, con al menos dos programas, un cuatrimestre y una fecha de corte. Para datos institucionales, Excel es la fuente probable. Quedan por confirmar la estructura del libro, la granularidad, el medio de entrega, la frecuencia de actualización y el alcance de acceso del actor. Esta fase prescinde de base de datos y de carga de archivos por el usuario.
 
@@ -53,3 +53,17 @@ Registrar criterios para el recorrido principal y para las condiciones de error 
 | T-00-03 · Construir el prototipo cuando se autorice | Desarrollo MVC | Usar la muestra mediante un lector en memoria y presentar el resultado en Razor dentro del monolito. Implementar filtros, estados y temas para CA-00-01–05. |
 | T-00-04 · Verificar y revisar con dirección | Desarrollo, pruebas y dirección | Comparar cifras con la muestra, ejecutar pruebas de cálculo, integración MVC y navegador, y verificar que el HTML solo expone agregados. Registrar entorno, resultado y evidencia por criterio según [testing.md](testing.md). |
 | T-00-05 · Especificar la fuente institucional | Responsable de datos y analista | Cuando llegue una muestra anonimizada, identificar hojas, columnas, claves, duplicados y cortes. Validar reglas y permisos en [domain.md](domain.md) y en el caso de uso de datos reales antes de conectar un lector Excel al mismo contrato. |
+
+### Evidencia de implementación · CU-00
+
+La página inicial del host MVC ejecuta ConsultarPanorama con FuenteDemostracion. La selección viaja en la URL. Domain contiene la inscripción y sus notas, Application agrega la cohorte e Infrastructure suministra las muestras. El HTML presenta agregados y carga los recursos visuales locales.
+
+| Criterio | Verificación del prototipo |
+| --- | --- |
+| CA-00-01 | Pruebas xUnit y recorrido Chrome con el formulario real. Mayo–agosto de 2026 pasa de 20 en Ingeniería en Sistemas (12 mujeres, 8 hombres) a 9 en Gestión Empresarial (5 y 4). |
+| CA-00-02 | Pruebas de totales de perfil, bajas, continuidad y media académica. En navegador, seleccionar Origen y Puebla muestra sus municipios. Las tablas de asignaturas y grupos permiten consultar las cifras de las barras. |
+| CA-00-03 | Gestión tiene cero casos de no continuidad en el periodo cerrado. La muestra contiene una condición laboral sin dato; Sistemas tiene corte abierto en septiembre–diciembre. Gestión en ese periodo muestra «Sin registros». Una fuente ilegible inyectada en la prueba MVC devuelve 503 con un mensaje público. |
+| CA-00-04 | Recorrido en Chrome con cambio de tema, persistencia tras nueva selección, fuente local y ausencia de desbordamiento horizontal a 360 px. Las tarjetas aplican realce CSS y el envío del formulario activa los esqueletos durante la navegación. |
+| CA-00-05 | La fuente en memoria alimenta la vista inicial y las cuatro combinaciones de filtros sin servicios externos. El promedio se identifica como ilustrativo en la pantalla. |
+
+Repetir las pruebas con `dotnet test Analisis.Academico.sln -c Release`. Para la revisión en navegador, iniciar el perfil HTTP del proyecto web, cambiar entre los dos programas, explorar dimensiones, alternar tema y probar ambos programas en el segundo cuatrimestre.

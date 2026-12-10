@@ -1,7 +1,12 @@
+using Panorama.Application;
+using Panorama.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<IFuentePanorama, FuenteDemostracion>();
+builder.Services.AddScoped<ConsultarPanorama>();
 
 var app = builder.Build();
 
