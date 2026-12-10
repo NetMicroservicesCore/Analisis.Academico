@@ -1,6 +1,6 @@
 @model IReadOnlyList<Panorama.Application.Conteo>
-<table><thead><tr><th scope="col">Categoría</th><th scope="col">Mujeres</th><th scope="col">Hombres</th><th scope="col">Total</th></tr></thead>
+<div class="distribution-wrap"><table class="distribution"><thead><tr><th scope="col">Categoría</th><th scope="col">Mujeres</th><th scope="col">Hombres</th><th scope="col">Total</th></tr></thead>
 <tbody>@foreach (var fila in Model)
 {
     <tr><th scope="row">@fila.Nombre</th><td>@fila.Mujeres</td><td>@fila.Hombres</td><td><strong>@fila.Total</strong></td></tr>
-}</tbody></table>
+}</tbody></table></div>

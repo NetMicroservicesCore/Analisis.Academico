@@ -40,4 +40,6 @@ Usar SAMMVS en la navegación y el nombre Sistema Analítico del Modelo Mixto Vi
 
 El cardenal lleva una placa de vidrio neutro con reflejo diagonal, borde fino y sombra suave. Adaptar la transparencia al tema y realzar el borde al pasar el puntero o enfocar el enlace con teclado.
 
-Las seis tarjetas de trayectoria retoman el reflejo diagonal y el borde interior del cardenal con menor intensidad. Aplicar la transparencia únicamente al fondo y verificar contraste mínimo de 4.5:1 en cifras y etiquetas en ambos temas.
+Las seis tarjetas de trayectoria tienen un acabado satinado. Al entrar el puntero, un reflejo diagonal pasa una vez durante 650 ms por debajo del contenido. En dispositivos táctiles, durante la carga o con movimiento reducido, usar el acabado estático. Verificar contraste mínimo de 4.5:1 en cifras y etiquetas en ambos temas.
+
+Mostrar UTTT bajo SAMMVS junto al cardenal. Animar una vez el llenado del anillo cuando entre en pantalla y mostrarlo completo con movimiento reducido. Usar encabezados diferenciados, filas alternadas y totales destacados en las tablas de distribución.

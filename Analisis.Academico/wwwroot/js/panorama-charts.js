@@ -3,7 +3,7 @@ const palette = () => {
     const css = getComputedStyle(document.documentElement);
     return Object.fromEntries(["chart-a", "chart-b", "line", "muted"].map(key => [key, css.getPropertyValue("--" + key).trim()]));
 };
-function createPlot(canvas) {
+function createPlot(canvas, animate = true) {
     const kind = canvas.dataset.chart;
     const rows = [...canvas.closest("article").querySelectorAll("tbody tr")].map(row =>
         [...row.cells].map(cell => cell.textContent.trim()));
@@ -31,12 +31,21 @@ function createPlot(canvas) {
         options:{
             responsive:true, maintainAspectRatio:false, cutout:ring ? "77%" : undefined,
             indexAxis:horizontal && !ring ? "y" : "x",
-            animation:matchMedia("(prefers-reduced-motion: reduce)").matches ? false : {duration:550},
+            animation:!animate || matchMedia("(prefers-reduced-motion: reduce)").matches ? false : {duration:ring ? 1100 : 550, easing:"easeOutQuart", animateRotate:true},
             plugins:{legend:{display:!ring && kind !== "media", position:"bottom", labels:{usePointStyle:true, boxHeight:7, boxWidth:7}}},
             scales:ring ? {} : (horizontal ? {x:valueAxis} : {y:valueAxis})
         }
     });
 }
+const revealed = new WeakSet();
+const ringObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+    for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        ringObserver.unobserve(entry.target);
+        revealed.add(entry.target);
+        createPlot(entry.target);
+    }
+}, {threshold:0.25}) : null;
 function paintCharts() {
     if (!window.Chart) return;
     const colors = palette();
@@ -45,7 +54,18 @@ function paintCharts() {
     Chart.defaults.font.family = "Roboto, Arial, sans-serif";
     document.querySelectorAll("[data-chart]").forEach(canvas => {
         Chart.getChart(canvas)?.destroy();
-        createPlot(canvas);
+        if (canvas.dataset.chart === "ingreso") {
+            canvas.parentElement.hidden = false;
+            if (ringObserver && !revealed.has(canvas) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                ringObserver.observe(canvas);
+                return;
+            }
+            ringObserver?.unobserve(canvas);
+            revealed.add(canvas);
+            createPlot(canvas, false);
+        } else {
+            createPlot(canvas);
+        }
     });
 }
 new MutationObserver(paintCharts).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
