@@ -2,7 +2,7 @@
 
 ## Alcance inicial
 
-El objetivo confirmado de esta fase es definir la arquitectura modular y el proceso SDD. Las funciones académicas, fuentes, perfiles de acceso e indicadores específicos quedan por definir con el responsable funcional.
+La primera propuesta describe un dashboard ejecutivo por programa y cuatrimestre dentro del monolito MVC. El CU-00 permite validar su lectura con datos sintéticos mientras se confirma la fuente institucional.
 
 ## Ficha reutilizable
 
@@ -17,3 +17,39 @@ El objetivo confirmado de esta fase es definir la arquitectura modular y el proc
 | Pendientes | Preguntas abiertas, responsable de resolverlas y decisiones acordadas |
 
 Registrar criterios para el recorrido principal y para las condiciones de error relevantes. Cuando el resultado sea un indicador, incluir un conjunto pequeño de datos de ejemplo y el valor esperado calculado de forma independiente.
+
+## CU-00 · Consultar el panorama académico por programa y cuatrimestre
+
+**Estado:** propuesta en borrador. **Actor propuesto:** integrante de la alta dirección académica. **Objetivo:** identificar en qué programa, grupo o asignatura conviene profundizar al revisar la trayectoria y el aprovechamiento estudiantil.
+
+**Precondición y entradas.** Para la propuesta se utilizará un conjunto sintético identificado como demostración, con al menos dos programas, un cuatrimestre y una fecha de corte. Para datos institucionales, Excel es la fuente probable. Quedan por confirmar la estructura del libro, la granularidad, el medio de entrega, la frecuencia de actualización y el alcance de acceso del actor. Esta fase prescinde de base de datos y de carga de archivos por el usuario.
+
+**Flujo principal.** Dirección abre el tablero, selecciona programa y cuatrimestre, consulta la fuente y el corte, revisa los indicadores de trayectoria y explora los motivos, el perfil y el aprovechamiento. Al cambiar un filtro, todos los bloques reflejan la misma selección. El resultado es una vista agregada con cifras y distribuciones interpretables sin consultar registros personales.
+
+| Bloque | Contenido propuesto |
+| --- | --- |
+| Trayectoria | Iniciaron, concluyeron, acreditaron el 100 %, no acreditaron una o dos asignaturas, bajas y no continuidad. Mostrar total y desglose por mujeres y hombres. Presentar las causas de baja y motivos de no continuidad por separado con sus desgloses. |
+| Perfil | Estado y municipio de origen. Edad, año de egreso del bachillerato, tipo de bachillerato (público o particular) y trabaja/no trabaja, con desglose por mujeres y hombres. Indicar la población de referencia. |
+| Aprovechamiento | Resultado por asignatura y resultado general por grupo, con unidad, población y regla de cálculo visibles. La fórmula institucional y su ponderación quedan pendientes. |
+
+**Reglas pendientes para datos reales.** Acordar con el responsable académico qué inscripción cuenta como inicio, qué acredita conclusión, cómo tratar tres o más materias no acreditadas y evaluaciones pendientes, qué población se perfila y a qué fecha se calcula la edad. Para continuidad, definir elegibilidad, egreso y corte de reinscripción. Las categorías de trayectoria pueden solaparse. No sumar las tarjetas como si fueran una partición del alumnado.
+
+### Criterios de aceptación del prototipo
+
+| ID | Escenario y resultado observable |
+| --- | --- |
+| CA-00-01 | Con datos sintéticos de A (12 mujeres y 8 hombres que iniciaron) y B (5 y 4) en el mismo cuatrimestre, seleccionar A muestra 20 y seleccionar B muestra 9, con sus respectivos desgloses. En ambos casos, cada bloque corresponde al filtro y el encabezado identifica demostración y corte. |
+| CA-00-02 | Para la selección activa se pueden consultar todas las medidas y desgloses de los tres bloques. Los motivos de baja y de no continuidad se distinguen. El valor de cada gráfica puede leerse también en una tabla o resumen accesible. |
+| CA-00-03 | Un conteo medido de cero se muestra como 0, un valor ausente como «Sin dato» y un periodo de reinscripción abierto como «Pendiente de corte». Una selección sin registros muestra un estado vacío; una fuente ilegible muestra un error. |
+| CA-00-04 | Las tarjetas, los esqueletos de carga, el realce del borde, los temas y los recursos locales cumplen la [guía de diseño](ui-design.md) en escritorio y móvil. Cargar o cambiar tema mantiene los filtros. |
+| CA-00-05 | El prototipo funciona con la muestra sintética sin conexión a una base de datos. Cualquier valor o fórmula ilustrativa de aprovechamiento está identificado como ejemplo. |
+
+### Secuencia SDD para construirlo
+
+| Tarea | Responsable propuesto | Dependencia y evidencia |
+| --- | --- | --- |
+| T-00-01 · Acordar la lectura ejecutiva | Dirección académica | Revisar CU-00 y la guía visual. Acordar qué decisión apoya cada bloque y registrar ajustes a CA-00-01–05. |
+| T-00-02 · Preparar la muestra | Analista académico | Con el alcance acordado, documentar entradas y resultados esperados por programa. Incluir ceros, ausencias y cortes pendientes para CA-00-01–03 y 05. |
+| T-00-03 · Construir el prototipo cuando se autorice | Desarrollo MVC | Usar la muestra mediante un lector en memoria y presentar el resultado en Razor dentro del monolito. Implementar filtros, estados y temas para CA-00-01–05. |
+| T-00-04 · Verificar y revisar con dirección | Desarrollo, pruebas y dirección | Comparar cifras con la muestra, ejecutar pruebas de cálculo, integración MVC y navegador, y verificar que el HTML solo expone agregados. Registrar entorno, resultado y evidencia por criterio según [testing.md](testing.md). |
+| T-00-05 · Especificar la fuente institucional | Responsable de datos y analista | Cuando llegue una muestra anonimizada, identificar hojas, columnas, claves, duplicados y cortes. Validar reglas y permisos en [domain.md](domain.md) y en el caso de uso de datos reales antes de conectar un lector Excel al mismo contrato. |

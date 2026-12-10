@@ -6,3 +6,5 @@ Usar ASP.NET Core MVC y vistas Razor del host existente. El navegador navega y e
 - Usar modelos de entrada específicos con los campos editables. Validar en servidor, conservar los valores válidos al devolver la vista y asociar cada mensaje al campo correspondiente.
 - Aplicar autorización en servidor. Proteger los formularios que cambian estado con antifalsificación. Tras una escritura satisfactoria, redirigir a una vista para evitar reenvíos por recarga.
 - Mantener las reglas académicas en las bibliotecas del módulo. Usar etiquetas accesibles, navegación por teclado y pruebas de navegador sobre los recorridos acordados en [testing.md](testing.md).
+
+Para el dashboard ejecutivo del CU-00, aplicar la [guía de diseño](ui-design.md).
