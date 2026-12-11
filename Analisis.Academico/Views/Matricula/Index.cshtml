@@ -1,0 +1,70 @@
+@model Analisis.Academico.Services.Lote
+@{
+    Layout = "_PanoramaLayout";
+    ViewData["Title"] = "Importar matrícula · SAMMVS";
+}
+<div class="importacion"><section class="heading"><div><div class="eyebrow">Control escolar</div><h1>Importar matrícula</h1>
+<p>Oficialización por periodo · Hoja «Base de datos»</p></div></section>
+<ol class="pasos-carga" aria-label="Etapas de la importación">
+    <li aria-current="@(Model is null ? "step" : null)">1 · Recibir archivo</li>
+    <li aria-current="@(Model?.Estado is "Recibido" or "Validando" or "Requiere corrección" ? "step" : null)">2 · Validar matrícula</li>
+    <li aria-current="@(Model?.Estado is "Listo" or "Confirmando" or "Guardado" ? "step" : null)">3 · Confirmar guardado</li>
+</ol>
+@if (Model is null)
+{
+    <form asp-action="Recibir" method="post" enctype="multipart/form-data" class="surface filters carga-form" data-etapa="Recepción">
+        <label>Periodo escolar<select name="periodo" required>@foreach (string p in ViewBag.Periodos) { <option>@p</option> }</select></label>
+        <label>Libro de matrícula (.xlsx, hasta 16 MiB)<input type="file" name="archivo" accept=".xlsx" required /></label>
+        <button class="primary" type="submit">Cargar archivo</button>
+    </form>
+    <p class="alcance">Se incluirá la matrícula completa de la hoja fuente. La selección institucional de los 130 alumnos está pendiente.</p>
+}
+else
+{
+    <section class="surface panel"><h2>@Model.Estado</h2>
+        <p>Periodo @Model.Periodo · Folio <code>@Model.Id</code></p>
+        @if (Model.Nota is not null) { <p role="alert">@Model.Nota</p> }
+        @if(Model.Estado=="Recibido"){<p>El servidor recibió el archivo completo. Puede validar sus columnas, registros y referencias.</p>}
+        @if(Model.Informe is {} informe)
+        {
+            <p>@informe.Leidas filas de datos · @informe.Validas válidas · @informe.Invalidas inválidas · @informe.Vacias vacías · @informe.Incidencias.Count(i => i.Aviso) avisos</p>
+            @if(informe.Colecciones.Count>0)
+            {
+                <h3>@(Model.Estado=="Guardado"?"Resultado confirmado":"Plan de escritura")</h3>
+                <div class="distribution-wrap"><table class="distribution"><thead><tr><th>Colección</th><th>Altas</th><th>Coincidencias</th></tr></thead><tbody>
+                @foreach(var par in informe.Colecciones){<tr><th>@par.Key</th><td>@par.Value.Altas</td><td>@par.Value.Coincidencias</td></tr>}
+                </tbody></table></div>
+            }
+            @if(informe.Incidencias.Count>0)
+            {
+                <h3>Incidencias · @informe.Incidencias.Count</h3>
+                <a asp-action="DescargarIncidencias" asp-route-id="@Model.Id">Descargar incidencias (CSV)</a>
+                <div class="distribution-wrap reporte-incidencias" tabindex="0" role="region" aria-label="Incidencias de la hoja Base de datos"><table class="distribution"><thead><tr><th>Fila</th><th>Columna</th><th>Tipo</th><th>Causa</th><th>Cómo corregirla</th></tr></thead><tbody>
+                @foreach (var incidencia in informe.Incidencias)
+                {
+                    var fila = Analisis.Academico.Models.FilaIncidencia.Desde(incidencia);
+                    <tr><th scope="row">@fila.Fila</th><td>@fila.Columna</td><td>@fila.Tipo · @incidencia.Codigo</td><td>@fila.Causa</td><td>@fila.Correccion</td></tr>
+                }
+                </tbody></table></div>
+            }
+            @if(informe.FolioGuardado!=null){<p>Acuse de guardado: <strong>@informe.FolioGuardado</strong> · @Model.Actualizado?.ToString("yyyy-MM-dd HH:mm") UTC</p>}
+        }
+        @if(Model.Estado is "Recibido" or "Validando")
+        {
+            <form method="post" asp-action="Validar" data-etapa="Validación"><input type="hidden" name="id" value="@Model.Id" /><button class="primary">Validar archivo</button></form>
+        }
+        @if(Model.Estado is "Listo" or "Confirmando")
+        {
+            <p>Al confirmar se guardará la matrícula completa de este periodo conforme al plan de escritura.</p>
+            <form method="post" asp-action="Confirmar" data-etapa="Guardado"><input type="hidden" name="id" value="@Model.Id" /><button class="primary">@(Model.Estado=="Listo"?"Confirmar y guardar en Atlas":"Conciliar guardado")</button></form>
+        }
+        @if(Model.Estado!="Confirmando")
+        {
+            <form method="post" asp-action="Cancelar"><input type="hidden" name="id" value="@Model.Id" /><button>@(Model.Estado=="Guardado"?"Iniciar otra carga":"Descartar y seleccionar otro archivo")</button></form>
+        }
+    </section>
+}
+<section id="avance" hidden class="surface panel" aria-live="polite"><h2 id="mensaje"></h2><progress aria-label="Progreso de la operación"></progress>
+<button id="abortar" type="button" hidden>Cancelar transferencia</button></section>
+</div>
+<script src="~/js/importar-matricula.js" defer asp-append-version="true"></script>

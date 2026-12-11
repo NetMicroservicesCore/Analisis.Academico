@@ -25,8 +25,9 @@ function bindSelector(id, attribute) {
 }
 bindSelector("dimension", "dimension");
 bindSelector("estado", "estado");
+document.dispatchEvent(new CustomEvent("panorama:updated"));
 const metrics = document.querySelector(".metrics");
-document.querySelector("#filtros").addEventListener("submit", () => {
+document.querySelector("#filtros")?.addEventListener("submit", () => {
     document.querySelector("#estado-carga").textContent = "Cargando panorama";
     if (metrics) {
         metrics.setAttribute("aria-hidden", "true");
@@ -36,5 +37,6 @@ document.querySelector("#filtros").addEventListener("submit", () => {
 window.addEventListener("pageshow", () => {
     metrics?.removeAttribute("aria-hidden");
     metrics?.classList.remove("loading");
-    document.querySelector("#estado-carga").textContent = "";
+    const status = document.querySelector("#estado-carga");
+    if (status) status.textContent = "";
 });

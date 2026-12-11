@@ -67,3 +67,7 @@ La página inicial del host MVC ejecuta ConsultarPanorama con FuenteDemostracion
 | CA-00-05 | La fuente en memoria alimenta la vista inicial y las cuatro combinaciones de filtros sin servicios externos. El promedio se identifica como ilustrativo en la pantalla. |
 
 Repetir las pruebas con `dotnet test Analisis.Academico.sln -c Release`. Para la revisión en navegador, iniciar el perfil HTTP del proyecto web, cambiar entre los dos programas, explorar dimensiones, alternar tema y probar ambos programas en el segundo cuatrimestre.
+
+## CU-01 · Importar matrícula desde Excel a MongoDB Atlas
+
+Implementado en la rama ux-dev. El operador recibe y valida el libro completo, revisa los resultados y confirma el guardado del lote. Consultar el [flujo MVC, mapeo, validaciones y criterios de aceptación](CU-01-carga-matricula.md). La selección institucional de los 130 alumnos queda pendiente.

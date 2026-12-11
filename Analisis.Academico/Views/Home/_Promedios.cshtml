@@ -1,10 +1,60 @@
 @model IReadOnlyList<Panorama.Application.Promedio>
 @using System.Globalization
-<div class="plot compact" hidden><canvas data-chart="media" aria-hidden="true"></canvas></div>
-<details><summary>Ver tabla de resultados</summary>
-<table><thead><tr><th>Concepto</th><th>Calificaciones</th><th>Media / 10</th></tr></thead><tbody>
-@foreach (var fila in Model)
-{
-    <tr><th scope="row">@fila.Nombre</th><td>@fila.Evaluaciones</td><td>@fila.Valor.ToString("0.0", CultureInfo.GetCultureInfo("es-MX"))</td></tr>
+@{
+    var cultura = CultureInfo.GetCultureInfo("es-MX");
+    var promedioGeneral = Model.Count == 0 ? 0m : Math.Round(Model.Average(m => m.Valor), 1, MidpointRounding.AwayFromZero);
+    var max = Model.Count == 0 ? 0m : Model.Max(m => m.Valor);
+    var min = Model.Count == 0 ? 0m : Model.Min(m => m.Valor);
 }
-</tbody></table></details>
+<div class="chart-block">
+    <div class="chart-head">
+        <div class="chart-head-left">
+            <span class="chart-badge" aria-hidden="true">◔</span>
+            <div>
+                <p class="chart-caption">Tendencia de media por concepto</p>
+                <p class="chart-sub">Escala 0 a 10 · valores finales</p>
+            </div>
+        </div>
+        <div class="chart-legend-pill" aria-hidden="true"><span class="legend-dot"></span>Media / 10</div>
+    </div>
+    <div class="plot compact line-plot" hidden><canvas data-chart="media" aria-hidden="true"></canvas></div>
+</div>
+<div class="mini-stats" aria-label="Resumen de medias">
+    <div class="mini-stat"><span class="mini-stat-label">Promedio</span><strong>@promedioGeneral.ToString("0.0", cultura)</strong></div>
+    <div class="mini-stat"><span class="mini-stat-label">Máxima</span><strong>@max.ToString("0.0", cultura)</strong></div>
+    <div class="mini-stat"><span class="mini-stat-label">Mínima</span><strong>@min.ToString("0.0", cultura)</strong></div>
+</div>
+<details class="table-details">
+    <summary><span class="summary-icon" aria-hidden="true">▥</span> Ver tabla de resultados</summary>
+    <div class="distribution-wrap">
+        <table class="distribution pro-table">
+            <thead>
+                <tr>
+                    <th scope="col"><span class="th-label"><span class="th-icon" aria-hidden="true">◈</span>Concepto</span></th>
+                    <th scope="col"><span class="th-label th-right"><span class="th-icon" aria-hidden="true">#</span>Calificaciones</span></th>
+                    <th scope="col"><span class="th-label th-right"><span class="th-icon" aria-hidden="true">◎</span>Media / 10</span></th>
+                    <th scope="col"><span class="th-label"><span class="th-icon" aria-hidden="true">▰</span>Nivel</span></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var fila in Model)
+            {
+                var pct = (int)Math.Round((double)fila.Valor * 10);
+                var nivel = fila.Valor >= 8 ? "Alto" : fila.Valor >= 7 ? "Medio" : "Atención";
+                var nivelClass = fila.Valor >= 8 ? "level-high" : fila.Valor >= 7 ? "level-mid" : "level-low";
+                <tr>
+                    <th scope="row"><span class="row-label"><span class="row-icon" aria-hidden="true">▹</span><span class="row-name">@fila.Nombre</span></span></th>
+                    <td><span class="num">@fila.Evaluaciones</span></td>
+                    <td><strong class="total-pill">@fila.Valor.ToString("0.0", cultura)</strong></td>
+                    <td>
+                        <div class="level-cell">
+                            <div class="level-track" aria-hidden="true"><i class="@nivelClass" style="width:@pct%"></i></div>
+                            <span class="level-tag @nivelClass">@nivel</span>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</details>

@@ -9,10 +9,10 @@ using Xunit;
 
 namespace Panorama.Tests;
 
-public class PanoramaMvcTests : IClassFixture<WebApplicationFactory<HomeController>>
+public class PanoramaMvcTests : IClassFixture<HostPruebas>
 {
     private readonly WebApplicationFactory<HomeController> _host;
-    public PanoramaMvcTests(WebApplicationFactory<HomeController> host) => _host = host;
+    public PanoramaMvcTests(HostPruebas host) => _host = host;
 
     [Fact]
     public async Task Index_FiltroDesconocido_RechazaSinReflejarEntrada()

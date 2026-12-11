@@ -56,40 +56,138 @@ else
     </div></section>
 <section aria-labelledby="motivos"><h2 id="motivos">Bajas y continuidad</h2>
     <div class="pair">
-    @foreach (var serie in new[] { (Titulo: "Causas de baja", Filas: informe.Bajas), (Titulo: "Motivos de no continuidad", Filas: informe.NoContinuidad) })
+    @foreach (var serie in new[] { (Grafica: "bajas", Titulo: "Causas de baja", Icono: "↘", Descripcion: "Motivos registrados de salida del programa", Filas: informe.Bajas), (Grafica: "motivos", Titulo: "Motivos de no continuidad", Icono: "⟳", Descripcion: "Razones por las que no se reinscribieron", Filas: informe.NoContinuidad) })
     {
-        <article class="surface panel"><h3>@serie.Titulo</h3>
+        <article class="surface panel insight-panel">
+        <div class="panel-head">
+            <div class="panel-head-left">
+                <span class="panel-icon" aria-hidden="true">@serie.Icono</span>
+                <div>
+                    <h3>@serie.Titulo</h3>
+                    <p class="chart-caption">@serie.Descripcion</p>
+                </div>
+            </div>
+            @if (serie.Filas.Count > 0)
+            {
+                <span class="panel-badge">@serie.Filas.Sum(f => f.Total) casos</span>
+            }
+        </div>
         @if (serie.Filas.Count == 0)
         {
-            <p>@(serie.Titulo == "Motivos de no continuidad" && informe.Indicadores.Last().Dato is null ? "Pendiente de corte" : "0 estudiantes")</p>
+            <div class="empty-state">
+                <span class="empty-icon" aria-hidden="true">@(serie.Titulo == "Motivos de no continuidad" && informe.Indicadores.Last().Dato is null ? "◷" : "○")</span>
+                <p>@(serie.Titulo == "Motivos de no continuidad" && informe.Indicadores.Last().Dato is null ? "Pendiente de corte" : "0 estudiantes registrados")</p>
+            </div>
         }
         else
         {
-            <div class="plot compact" hidden><canvas data-chart="motivos" aria-hidden="true"></canvas></div>
-            <partial name="_Distribucion" model="serie.Filas" />
+            <div class="chart-block">
+                <div class="chart-head compact-head">
+                    <p class="chart-caption">@(serie.Grafica == "bajas" ? "Estudiantes por causa" : "Tendencia por motivo")</p>
+                    @if (serie.Grafica != "bajas")
+                    {
+                        <div class="chart-legend-pill" aria-hidden="true"><span class="legend-dot"></span>Mujeres, hombres y total</div>
+                    }
+                </div>
+                <div class="plot compact line-plot" hidden><canvas data-chart="@serie.Grafica" aria-hidden="true"></canvas></div>
+            </div>
+            <details class="table-details">
+                <summary><span class="summary-icon" aria-hidden="true">▥</span> Ver detalle por sexo</summary>
+                <partial name="_Distribucion" model="serie.Filas" />
+            </details>
         }</article>
     }
     </div></section>
-    <section aria-labelledby="perfil"><h2 id="perfil">Perfil estudiantil</h2><div class="surface panel">
-    <p class="sub">Población de referencia · @informe.Indicadores[0].Dato!.Total estudiantes que iniciaron.</p>
-    <label class="enhanced" hidden>Dimensión<select id="dimension">@foreach (var dimension in informe.Perfil.Keys)
-    { <option>@dimension</option> }</select></label>
+    <section aria-labelledby="perfil"><h2 id="perfil">Perfil estudiantil</h2><div class="surface panel insight-panel">
+    <div class="panel-head">
+        <div class="panel-head-left">
+            <span class="panel-icon" aria-hidden="true">◎</span>
+            <div>
+                <h3>Composición de la cohorte</h3>
+                <p class="sub">Población de referencia · @informe.Indicadores[0].Dato!.Total estudiantes que iniciaron.</p>
+            </div>
+        </div>
+        <span class="panel-badge">@informe.Indicadores[0].Dato!.Total estudiantes</span>
+    </div>
+    <div class="dimension-toolbar">
+        <label class="enhanced dimension-select" hidden><span class="label-icon" aria-hidden="true">▦</span> Dimensión<select id="dimension">@foreach (var dimension in informe.Perfil.Keys)
+        { <option>@dimension</option> }</select></label>
+    </div>
     @foreach (var dimension in informe.Perfil)
     {
-        <div data-dimension="@dimension.Key"><h3>@dimension.Key</h3><partial name="_Distribucion" model="dimension.Value" />
+        var iconoDimension = dimension.Key switch { "Edad" => "◔", "Origen" => "⌖", "Egreso del bachillerato" => "▤", "Tipo de bachillerato" => "◈", "Condición laboral" => "⚒", _ => "•" };
+        <div data-dimension="@dimension.Key" class="dimension-block">
+            <div class="dimension-head">
+                <h3><span class="dim-icon" aria-hidden="true">@iconoDimension</span>@dimension.Key</h3>
+                <span class="panel-badge soft">@dimension.Value.Sum(v => v.Total) registros</span>
+            </div>
+            <div class="chart-block">
+                <div class="chart-head compact-head">
+                    <p class="chart-caption">Distribución por @dimension.Key.ToLower(cultura)</p>
+                    <div class="chart-legend-pill" aria-hidden="true"><span class="legend-dot"></span>@(dimension.Key == "Edad" ? "Total sobre cada barra" : "Mujeres, hombres y total")</div>
+                </div>
+                <div class="plot compact line-plot" hidden><canvas data-chart="@(dimension.Key == "Edad" ? "edad" : "motivos")" aria-hidden="true"></canvas></div>
+            </div>
+            <details class="table-details" open>
+                <summary><span class="summary-icon" aria-hidden="true">▥</span> Ver detalle por sexo</summary>
+                <partial name="_Distribucion" model="dimension.Value" />
+            </details>
         @if (dimension.Key == "Origen")
         {
-            <label class="enhanced" hidden>Estado<select id="estado">@foreach (var estado in informe.Municipios.Keys)
-            { <option>@estado</option> }</select></label>
-            @foreach (var estado in informe.Municipios)
-            {
-                <div data-estado="@estado.Key"><h4>Municipios de @estado.Key</h4><partial name="_Distribucion" model="estado.Value" /></div>
-            }
+            <div class="municipio-block">
+                <div class="dimension-head sub-head">
+                    <h4><span class="dim-icon" aria-hidden="true">⌂</span>Municipios por estado</h4>
+                </div>
+                <label class="enhanced dimension-select" hidden><span class="label-icon" aria-hidden="true">⌖</span> Estado<select id="estado">@foreach (var estado in informe.Municipios.Keys)
+                { <option>@estado</option> }</select></label>
+                @foreach (var estado in informe.Municipios)
+                {
+                    <div data-estado="@estado.Key" class="municipio-panel">
+                        <div class="chart-block">
+                            <div class="chart-head compact-head">
+                                <p class="chart-caption">Municipios de @estado.Key</p>
+                                <div class="chart-legend-pill" aria-hidden="true"><span class="legend-dot"></span>Mujeres, hombres y total</div>
+                            </div>
+                            <div class="plot compact line-plot" hidden><canvas data-chart="motivos" aria-hidden="true"></canvas></div>
+                        </div>
+                        <details class="table-details" open>
+                            <summary><span class="summary-icon" aria-hidden="true">▥</span> Ver detalle por sexo</summary>
+                            <partial name="_Distribucion" model="estado.Value" />
+                        </details>
+                    </div>
+                }
+            </div>
         }</div>
     }
     </div></section>
     <section aria-labelledby="rendimiento"><h2 id="rendimiento">Aprovechamiento académico</h2>
     <p class="sub">Ejemplo · Media simple de calificaciones finales de quienes concluyeron, con igual peso por calificación. Escala de 0 a 10.</p>
-    <div class="pair"><article class="surface panel"><h3>Por asignatura</h3><partial name="_Promedios" model="informe.Asignaturas" /></article>
-    <article class="surface panel alt"><h3>Por grupo</h3><partial name="_Promedios" model="informe.Grupos" /></article></div></section>
+    <div class="pair">
+        <article class="surface panel insight-panel">
+            <div class="panel-head">
+                <div class="panel-head-left">
+                    <span class="panel-icon" aria-hidden="true">◈</span>
+                    <div>
+                        <h3>Por asignatura</h3>
+                        <p class="chart-caption">Desempeño promedio por materia</p>
+                    </div>
+                </div>
+                <span class="panel-badge">@informe.Asignaturas.Length asignaturas</span>
+            </div>
+            <partial name="_Promedios" model="informe.Asignaturas" />
+        </article>
+        <article class="surface panel alt insight-panel">
+            <div class="panel-head">
+                <div class="panel-head-left">
+                    <span class="panel-icon" aria-hidden="true">▥</span>
+                    <div>
+                        <h3>Por grupo</h3>
+                        <p class="chart-caption">Desempeño promedio por grupo</p>
+                    </div>
+                </div>
+                <span class="panel-badge">@informe.Grupos.Length grupos</span>
+            </div>
+            <partial name="_Promedios" model="informe.Grupos" />
+        </article>
+    </div></section>
 }

@@ -1,6 +1,65 @@
 @model IReadOnlyList<Panorama.Application.Conteo>
-<div class="distribution-wrap"><table class="distribution"><thead><tr><th scope="col">Categoría</th><th scope="col">Mujeres</th><th scope="col">Hombres</th><th scope="col">Total</th></tr></thead>
-<tbody>@foreach (var fila in Model)
-{
-    <tr><th scope="row">@fila.Nombre</th><td>@fila.Mujeres</td><td>@fila.Hombres</td><td><strong>@fila.Total</strong></td></tr>
-}</tbody></table></div>
+@{
+    var totalMujeres = Model.Sum(f => f.Mujeres);
+    var totalHombres = Model.Sum(f => f.Hombres);
+    var total = totalMujeres + totalHombres;
+    string Icono(string nombre)
+    {
+        var n = (nombre ?? string.Empty).ToLowerInvariant();
+        if (n.Contains("sin dato")) return "○";
+        if (n.Contains("econ")) return "◔";
+        if (n.Contains("resid") || n.Contains("traslad")) return "⌂";
+        if (n.Contains("labor") || n.Contains("trabaj")) return "⚒";
+        if (n.Contains("salud") || n.Contains("enferm")) return "✚";
+        if (n.Contains("acad") || n.Contains("reprob")) return "◈";
+        if (n.Contains("personal") || n.Contains("familiar")) return "◉";
+        if (n.Contains("pública") || n.Contains("publica")) return "▣";
+        if (n.Contains("particular") || n.Contains("priv")) return "◇";
+        if (n.Contains("hidalgo") || n.Contains("puebla") || n.Contains("origen")) return "⌖";
+        if (n.Contains("inici")) return "↗";
+        if (n.Contains("conclu")) return "✓";
+        if (n.Contains("acredit")) return "★";
+        if (n.Contains("baja")) return "↘";
+        if (n.Contains("continu")) return "⟳";
+        if (n.Contains("no ")) return "◌";
+        return "•";
+    }
+}
+<div class="distribution-wrap">
+    <table class="distribution pro-table">
+        <thead>
+            <tr>
+                <th scope="col"><span class="th-label"><span class="th-icon" aria-hidden="true">▤</span>Categoría</span></th>
+                <th scope="col"><span class="th-label th-right"><span class="th-icon" aria-hidden="true">♀</span>Mujeres</span></th>
+                <th scope="col"><span class="th-label th-right"><span class="th-icon" aria-hidden="true">♂</span>Hombres</span></th>
+                <th scope="col"><span class="th-label th-right"><span class="th-icon" aria-hidden="true">Σ</span>Total</span></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var fila in Model)
+        {
+            var porcentaje = total == 0 ? 0 : (int)Math.Round(fila.Total * 100.0 / total);
+            <tr>
+                <th scope="row">
+                    <span class="row-label">
+                        <span class="row-icon" aria-hidden="true">@Icono(fila.Nombre)</span>
+                        <span class="row-name">@fila.Nombre</span>
+                        <span class="row-pct">@porcentaje%</span>
+                    </span>
+                </th>
+                <td><span class="num">@fila.Mujeres</span></td>
+                <td><span class="num">@fila.Hombres</span></td>
+                <td><strong class="total-pill">@fila.Total</strong></td>
+            </tr>
+        }
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row"><span class="row-label"><span class="row-icon" aria-hidden="true">∑</span><span class="row-name">Total</span></span></th>
+                <td><span class="num">@totalMujeres</span></td>
+                <td><span class="num">@totalHombres</span></td>
+                <td><strong class="total-pill total-pill-accent">@total</strong></td>
+            </tr>
+        </tfoot>
+    </table>
+</div>

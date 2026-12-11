@@ -1,3 +1,6 @@
+using Analisis.Academico.Services;
+using Panorama.Application.Matricula;
+using Panorama.Infrastructure.Matricula;
 using Panorama.Application;
 using Panorama.Infrastructure;
 
@@ -8,6 +11,20 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<IFuentePanorama, FuenteDemostracion>();
 builder.Services.AddScoped<ConsultarPanorama>();
 
+builder.Services.AddSingleton(sp =>
+{
+    var cfg=sp.GetRequiredService<IConfiguration>();
+    var options=cfg.GetSection("Importacion").Get<ConfiguracionCarga>() ?? new();
+    options.Periodos=cfg.GetSection("Importacion:Periodos").Get<string[]>() ?? ["2026-3"];
+    // Respeta la conexión explícita del entorno de pruebas o despliegue antes de usar la sección institucional.
+    options.Conexion = cfg.GetConnectionString("MatriculaAtlas") ?? cfg["MongoDb:ConnectionString"] ?? options.Conexion;
+    // Usa el destino específico de la importación si está definido, o la base institucional de appsettings.
+    options.BaseDatos = cfg["Importacion:BaseDatos"] ?? cfg["MongoDb:Database"] ?? options.BaseDatos;
+    return options;
+});
+builder.Services.AddSingleton<IImportadorMatricula, ImportadorMatricula>();
+builder.Services.AddSingleton<AlmacenCarga>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<AlmacenCarga>());
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -21,7 +38,6 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
-app.UseAuthorization();
 
 app.MapStaticAssets();
 
