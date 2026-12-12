@@ -2,11 +2,63 @@ using Analisis.Academico.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
 using Panorama.Application.Bachilleratos;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Analisis.Academico.Controllers;
 
-public class BahilleratosManagerController(IConsultaBachilleratos consulta, IMemoryCache cache, ILogger<BahilleratosManagerController> logger) : Controller
+public class BahilleratosManagerController(IConsultaBachilleratos consulta, IMemoryCache cache,
+    ILogger<BahilleratosManagerController> logger, ConsultarRanking ranking, IConfiguration configuracion) : Controller
 {
+    private string? ClaveRevision => configuracion["Ranking:ClaveRevision"] is { Length: >= 24 } clave ? clave : null;
+
+    [HttpGet]
+    public async Task<IActionResult> rankin(string? periodo, string? carrera, string? plantel, int pagina = 1, CancellationToken ct = default)
+    {
+        try
+        {
+            var informe = await ranking.EjecutarAsync(periodo, carrera, ct);
+            return View("rankin", new RankinViewModel(informe, plantel, pagina, ClaveRevision != null));
+        }
+        catch (FiltroRankingInvalidoException)
+        {
+            return BadRequest("Periodo o carrera fuera del catálogo de Ranking.");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        {
+            logger.LogWarning("Ranking no disponible ({Tipo})", ex.GetType().Name);
+            Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            return View("rankin", new RankinViewModel(periodo, carrera, plantel, pagina));
+        }
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AprobarEquivalencia([FromForm] string periodo, [FromForm] string? carrera,
+        [FromForm] int version, [FromForm] string origen, [FromForm] string nombre, [FromForm] string clave, CancellationToken ct)
+    {
+        if (ClaveRevision is not string secreto || string.IsNullOrEmpty(clave) ||
+            !CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(clave)),
+                SHA256.HashData(Encoding.UTF8.GetBytes(secreto))))
+            return StatusCode(StatusCodes.Status403Forbidden, "Revisión no autorizada. Vuelve al ranking y verifica la clave.");
+        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(nombre) || string.IsNullOrWhiteSpace(periodo))
+            return BadRequest("Faltan datos para la revisión.");
+        try
+        {
+            if (!await ranking.AprobarAsync(periodo, carrera, version, origen, nombre, ct))
+                return Conflict("La revisión cambió. Actualiza el ranking antes de confirmar.");
+            return RedirectToAction(nameof(rankin), new { periodo, carrera, plantel = origen });
+        }
+        catch (FiltroRankingInvalidoException)
+        {
+            return BadRequest("Equivalencia o filtro inválido.");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        {
+            logger.LogWarning("Revisión no disponible ({Tipo})", ex.GetType().Name);
+            return StatusCode(503, "No se pudo confirmar la revisión. Actualiza el ranking.");
+        }
+    }
+
     [HttpGet]
     public async Task<IActionResult> Manager(string? periodo, string? carrera, string? plantel, int pagina = 1, CancellationToken ct = default)
     {

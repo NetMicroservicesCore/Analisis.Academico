@@ -1,0 +1,237 @@
+@using Panorama.Domain.Bachilleratos
+@using System.Globalization
+@model RankinViewModel
+@{
+    Layout = "_PanoramaLayout";
+    ViewData["Title"] = "Ranking de bachilleratos · SAMMVS";
+    string Numero(decimal? n, int d = 2) => n.HasValue
+        ? Math.Round(n.Value, d, MidpointRounding.AwayFromZero).ToString("F" + d, CultureInfo.GetCultureInfo("es-MX")) : "Sin dato";
+    string Intervalo(FilaRanking f) => f.Margen == null ? "Sin dato" :
+        $"{Numero(f.Ajustado - f.Margen)} – {Numero(f.Ajustado + f.Margen)}";
+    string Cambio(FilaRanking f) => f.Cambio switch
+    {
+        null => "Sin posición", 0 => "Sin cambio", > 0 => $"↑ Sube {f.Cambio}", _ => $"↓ Baja {-f.Cambio}"
+    };
+}
+<link rel="stylesheet" href="~/css/rankin.css" asp-append-version="true" />
+<div class="manager ranking">
+    <section class="heading">
+        <div>
+            <div class="eyebrow">Dirección académica</div>
+            <h1>Ranking de bachilleratos</h1>
+            <p>Promedio ajustado de ingreso · @Model.Periodo · @(Model.Carrera ?? "Todas las carreras del periodo")</p>
+        </div>
+        <a asp-action="Manager" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.CarreraManager"
+           asp-route-plantel="@Model.PlantelManager">← Volver a Bachilleratos</a>
+    </section>
+    @if (Model.CarreraManager == null)
+    {
+        <p class="manager-count">@(Model.Carrera == null ? "El ranking incluye todas las carreras del periodo." : "Esta carrera no está disponible en Manager.") Al volver a Bachilleratos se mostrarán las cuatro carreras de Manager.</p>
+    }
+    <span id="manager-status" class="sr-only" role="status"></span>
+    @if (Model.Informe is not { } informe)
+    {
+        <section class="surface panel" role="alert">
+            <h2>Consulta no disponible</h2><p>No se pudo consultar MongoDB Atlas.</p>
+            <a asp-action="rankin" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera"
+               asp-route-plantel="@Model.Plantel" asp-route-pagina="@Model.Pagina">Reintentar</a>
+        </section>
+    }
+    else
+    {
+        var r = informe.Resultado;
+        var insuficientes = r.Filas.Where(f => f.N < 10).ToArray();
+        var pendientes = r.Variantes.Count(v => v.Pendiente);
+        var excluidas = informe.Exclusiones.Values.Sum();
+        @if (pendientes > 0)
+        {
+            <p class="surface panel">Resultado preliminar · <a href="#equivalencias">@pendientes variantes pendientes de revisión</a></p>
+        }
+        @if (informe.Periodos.Count > 0)
+        {
+            <form method="get" asp-action="rankin" class="surface filters">
+                <label>Periodo escolar
+                    <select name="periodo">
+                        @foreach (var p in informe.Periodos)
+                        {
+                            <option selected="@(p == Model.Periodo)">@p</option>
+                        }
+                    </select>
+                </label>
+                <label>Carrera
+                    <select name="carrera">
+                        <option value="">Todas las carreras del periodo</option>
+                        @foreach (var c in informe.Carreras)
+                        {
+                            <option selected="@(c == Model.Carrera)">@c</option>
+                        }
+                    </select>
+                </label>
+                <label>Bachillerato
+                    <select name="plantel">
+                        <option value="">Todos los planteles</option>
+                        @foreach (var f in r.Filas.OrderBy(f => f.Escuela).ThenBy(f => f.Ubicacion))
+                        {
+                            <option value="@f.Id" selected="@(f.Id == Model.Plantel)">@f.Escuela · @f.Ubicacion</option>
+                        }
+                    </select>
+                </label>
+                <button class="primary" type="submit">Aplicar filtros</button>
+            </form>
+        }
+        @if (Model.SinCorrespondencia)
+        {
+            <p role="status">No se encontró una correspondencia única para el plantel seleccionado.</p>
+        }
+        <p class="manager-count">@Model.Elegibles.Length planteles con 10 o más alumnos · @insuficientes.Length con muestra insuficiente · @excluidas matrículas excluidas</p>
+        @if (Model.Perfil is { } perfil)
+        {
+            <section id="perfil" aria-labelledby="titulo-perfil">
+                <h2 id="titulo-perfil">Perfil del bachillerato</h2>
+                <p>@perfil.Escuela · @perfil.Ubicacion @if (perfil.N < 10) { <strong>· Muestra insuficiente</strong> }</p>
+                <div class="manager-indicadores">
+                    @foreach (var (titulo, valor) in new[] {
+                        ("Alumnos válidos", perfil.N.ToString()), ("Promedio bruto", Numero(perfil.Bruto)),
+                        ("Promedio ajustado", Numero(perfil.Ajustado)), ("Intervalo del 95 %", Intervalo(perfil)),
+                        ("Posición ajustada", perfil.Posicion?.ToString() ?? "Sin posición"), ("Cambio de posición", Cambio(perfil)) })
+                    {
+                        <article class="surface metric manager-card"><h3>@titulo</h3><strong>@valor</strong></article>
+                    }
+                </div>
+            </section>
+        }
+        @if (r.N == 0)
+        {
+            <section class="surface panel"><h2>Sin promedios válidos para este corte</h2></section>
+        }
+        else
+        {
+            @if (r.Tau2 == null)
+            {
+                <p class="surface panel">Datos insuficientes para estimar el ajuste. Se requieren dos planteles con al menos cinco alumnos cada uno.</p>
+            }
+            else if (r.Tau2 == 0)
+            {
+                <p class="surface panel">El modelo no distingue diferencias entre planteles. El factor de ajuste y el margen se fijaron en cero.</p>
+            }
+            @if (Model.Elegibles.Length == 0)
+            {
+                <p>Ningún plantel alcanza los 10 alumnos válidos.</p>
+            }
+            <script type="application/json" id="ranking-datos">@Json.Serialize(r.Filas.Select(f => new {
+                f.Escuela, f.Ubicacion, f.N, f.Bruto, f.Ajustado, f.Margen, f.Cambio, f.Posicion, f.PosicionBruta,
+                seleccionado = f.Id == Model.Plantel, cambioTexto = Cambio(f), intervalo = Intervalo(f)
+            }))</script>
+            @if (Model.Elegibles.Length > 0 && r.Tau2 != null)
+            {
+                <article class="surface panel manager-card">
+                    <h2>Mejores promedios ajustados</h2>
+                    <p>Primeros @Math.Min(15, Model.Elegibles.Length) planteles · Las líneas indican el intervalo del 95 %.</p>
+                    <div class="manager-scroll" role="region" aria-label="Mejores promedios" tabindex="0">
+                        <div class="ranking-barras"><canvas id="mejores" role="img" aria-label="Promedios ajustados e intervalos. Consulte la tabla de posiciones."></canvas></div>
+                    </div>
+                </article>
+                <article class="surface panel manager-card">
+                    <h2>Promedio bruto frente al ajustado</h2>
+                    <p>La diagonal representa promedios iguales. El símbolo muestra el cambio de posición.</p>
+                    <div class="manager-plot"><canvas id="comparacion" role="img" aria-label="Comparación de promedios. Valores en la tabla de posiciones."></canvas></div>
+                </article>
+            }
+            <article class="surface panel manager-card">
+                <h2>Tamaño de muestra y promedio bruto</h2>
+                <p>Todos los planteles · Líneas de referencia en 10 alumnos y en el promedio global de @Numero(r.Media).</p>
+                <div class="manager-plot"><canvas id="embudo" role="img" aria-label="Dispersión por tamaño. Valores en las tablas de posiciones y muestras insuficientes."></canvas></div>
+            </article>
+            @if (Model.Visibles.Length > 0)
+            {
+                <article id="posiciones" class="surface panel manager-card">
+                    <h2>Posiciones por bachillerato</h2>
+                    <p>Planteles @(Model.Inicio + 1)–@(Model.Inicio + Model.Visibles.Length) de @Model.Elegibles.Length · Selecciona un nombre para ver su perfil.</p>
+                    <div class="manager-scroll" tabindex="0" role="region" aria-label="Tabla de posiciones">
+                        <table class="distribution"><thead><tr>
+                            @foreach (var titulo in new[] { "Bachillerato", "Ubicación", "Alumnos", "Bruto", "Ajustado", "Intervalo 95 %", "Pos. bruta", "Pos. ajustada", "Cambio" })
+                            { <th scope="col">@titulo</th> }
+                        </tr></thead><tbody>
+                        @foreach (var f in Model.Visibles)
+                        {
+                            <tr class="@(f.Id == Model.Plantel ? "seleccion" : "")">
+                                <th scope="row"><a asp-action="rankin" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-plantel="@f.Id" asp-fragment="perfil">@f.Escuela</a></th>
+                                <td>@f.Ubicacion</td><td>@f.N</td><td>@Numero(f.Bruto)</td><td><b>@Numero(f.Ajustado)</b></td><td>@Intervalo(f)</td>
+                                <td>@(f.PosicionBruta?.ToString() ?? "—")</td><td>@(f.Posicion?.ToString() ?? "—")</td>
+                                <td><span class="manager-nota @(f.Cambio > 0 ? "alta" : f.Cambio < 0 ? "baja" : "")">@Cambio(f)</span></td>
+                            </tr>
+                        }
+                        </tbody></table>
+                    </div>
+                    <nav class="manager-pages" aria-label="Páginas del ranking">
+                        @if (Model.Pagina > 1)
+                        {
+                            <a asp-action="rankin" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-pagina="@(Model.Pagina - 1)" asp-fragment="posiciones">← Anterior</a>
+                        }
+                        @if (Model.Inicio + Model.Visibles.Length < Model.Elegibles.Length)
+                        {
+                            <a asp-action="rankin" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-pagina="@(Model.Pagina + 1)" asp-fragment="posiciones">Siguiente →</a>
+                        }
+                    </nav>
+                </article>
+            }
+            @if (insuficientes.Length > 0)
+            {
+                <details class="surface panel manager-card" open="@(Model.Perfil?.N < 10)">
+                    <summary>Muestra insuficiente (@insuficientes.Length)</summary>
+                    <div class="manager-scroll" tabindex="0" role="region" aria-label="Planteles con menos de diez alumnos">
+                        <table class="distribution"><thead><tr><th>Bachillerato</th><th>Ubicación</th><th>Alumnos</th><th>Bruto</th></tr></thead>
+                        <tbody>
+                        @foreach (var f in insuficientes)
+                        {
+                            <tr class="@(f.Id == Model.Plantel ? "seleccion" : "")">
+                                <th scope="row"><a asp-action="rankin" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-plantel="@f.Id" asp-fragment="perfil">@f.Escuela</a></th>
+                                <td>@f.Ubicacion</td><td>@f.N</td><td>@Numero(f.Bruto)</td>
+                            </tr>
+                        }
+                        </tbody></table>
+                    </div>
+                </details>
+            }
+        }
+        <details class="surface panel manager-card">
+            <summary>Ficha de cálculo e incidencias</summary>
+            <p>Documentos seleccionados @(r.N + excluidas) · Alumnos válidos @r.N · Escuelas con al menos cinco alumnos @r.EscuelasEstimacion</p>
+            <p>Media global @Numero(r.Media) · Hombres @Numero(r.Hombres) · Mujeres @Numero(r.Mujeres) · Diferencia @Numero(r.Mujeres - r.Hombres)</p>
+            <p>σ² @Numero(r.Sigma2, 5) · τ² estimada @Numero(r.TauOriginal, 5) · τ² aplicada @Numero(r.Tau2, 5)</p>
+            <p>Referencias de carrera ausentes o inválidas (aviso) · @informe.SinPrograma</p>
+            <ul>@foreach (var item in informe.Exclusiones) { <li>@item.Key · @item.Value</li> }</ul>
+        </details>
+        <details class="surface panel manager-card" id="equivalencias">
+            <summary>Equivalencias de planteles (@r.Variantes.Length) · Versión @informe.Version</summary>
+            @if (Model.Revision && r.Variantes.Length > 0)
+            {
+                <p>Usa el mismo nombre definitivo para unir variantes de una localidad o nombres distintos para separarlas. La aprobación aplica a todas las carreras de este periodo.</p>
+                <form method="post" asp-action="AprobarEquivalencia" class="filters">
+                    <input type="hidden" name="periodo" value="@Model.Periodo" />
+                    <input type="hidden" name="carrera" value="@Model.Carrera" />
+                    <input type="hidden" name="version" value="@informe.Version" />
+                    <label>Variante<select name="origen" required>
+                        @foreach (var v in r.Variantes)
+                        { <option value="@v.Origen.Id" data-nombre="@v.Nombre">@v.Origen.Escuela · @v.Origen.Ubicacion</option> }
+                    </select></label>
+                    <label>Nombre definitivo<input name="nombre" maxlength="200" required /></label>
+                    <label>Clave de revisión<input name="clave" type="password" autocomplete="off" required /></label>
+                    <button type="submit" class="primary">Confirmar equivalencia</button>
+                </form>
+            }
+            <div class="manager-scroll" tabindex="0" role="region" aria-label="Variantes por ubicación">
+                <table class="distribution"><thead><tr><th>Original</th><th>Ubicación</th><th>Alumnos</th><th>Normalizada</th><th>Propuesta</th><th>Regla</th><th>Estado</th><th>Plantel</th></tr></thead>
+                <tbody>
+                @foreach (var v in r.Variantes)
+                {
+                    <tr><th scope="row">@v.Origen.Escuela</th><td>@v.Origen.Ubicacion</td><td>@v.N</td>
+                        <td>@v.Normalizada</td><td>@v.Propuesta</td><td>@v.Regla</td>
+                        <td>@(v.Revisada ? "Confirmada" : v.Pendiente ? "Pendiente" : "Automática")</td><td>@v.Nombre</td></tr>
+                }
+                </tbody></table>
+            </div>
+        </details>
+    }
+</div>
+<script defer src="~/js/rankin.js" asp-append-version="true"></script>

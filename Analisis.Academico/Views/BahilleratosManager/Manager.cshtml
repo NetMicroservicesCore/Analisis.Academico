@@ -10,7 +10,10 @@
 }
 <div class="manager">
     <section class="heading"><div><div class="eyebrow">Dirección académica</div><h1>Bachilleratos de procedencia</h1>
-        <p>Promedio general de egreso @if(Model.Periodo is not null){<span>· Periodo @Model.Periodo</span>}</p></div></section>
+        <p>Promedio general de egreso @if(Model.Periodo is not null){<span>· Periodo @Model.Periodo</span>}</p></div>
+        <a class="primary" asp-controller="BahilleratosManager" asp-action="rankin" asp-route-periodo="@Model.Periodo"
+           asp-route-carrera="@Model.Carrera" asp-route-plantel="@Model.Seleccion?.Id">Ver ranking</a>
+    </section>
     @if (Model.Error)
     {
         <section class="surface panel" role="alert"><h2>Consulta no disponible</h2><p>No se pudo consultar la matrícula.</p>

@@ -7,6 +7,7 @@ namespace Panorama.Infrastructure.Bachilleratos;
 
 public sealed class ConsultaBachilleratosAtlas(ConfiguracionCarga configuracion) : IConsultaBachilleratos
 {
+    internal IMongoDatabase Base => _base.Value;
     private readonly Lazy<IMongoDatabase> _base = new(() =>
     {
         if (string.IsNullOrWhiteSpace(configuracion.Conexion) || string.IsNullOrWhiteSpace(configuracion.BaseDatos))

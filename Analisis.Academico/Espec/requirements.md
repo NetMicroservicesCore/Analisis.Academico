@@ -77,3 +77,7 @@ Implementado en la rama ux-dev. El operador recibe y valida el libro completo, r
 Dirección académica consulta el promedio de egreso por escuela de procedencia y periodo en la vista Manager. La gráfica de barras verticales y la tabla comparten orden descendente, valores y población. Véanse el [contrato del indicador y los criterios CA-02-01 a CA-02-05](CU-02-manager-bachilleratos.md).
 
 CU-02 limita sus resultados a las cuatro carreras enumeradas en la especificación. El perfil del plantel muestra seis indicadores y la tabla destaca sus extremos globales.
+
+## CU-03 · Ranking de bachilleratos por promedio ajustado de ingreso
+
+**Implementado con validación institucional pendiente.** En Bachilleratos, «Ver ranking» abre la acción GET `rankin` de `BahilleratosManagerController` y la vista `rankin.cshtml`. Se conservan el diseño de Manager, el orden de presentación, los filtros compatibles y la navegación de regreso. Dirección académica compara los bachilleratos de procedencia por periodo y, opcionalmente, por carrera. El corte inicial es septiembre a diciembre de 2026. MongoDB Atlas es la única fuente obligatoria para filtros, equivalencias, indicadores y gráficas de CU-03. Si Atlas falla, se informa el error sin recurrir a otra fuente. El cálculo ajusta por sexo y tamaño de muestra. La tabla compara posiciones brutas y ajustadas para planteles con al menos 10 alumnos válidos. El informe incluye muestras insuficientes, equivalencias revisables y tres gráficas. Consultar [Ranking, ejemplo resuelto y criterios CA-03-01 a CA-03-13](CU-03-ranking.md).

@@ -1,0 +1,14 @@
+.ranking summary { cursor: pointer; font-weight: 600; padding: .4rem 0; }
+.ranking .manager-count { margin-block: .75rem; }
+.ranking .heading > a { color:var(--accent); font-weight:600; }
+.ranking .manager-indicadores strong { font-size: clamp(1rem,1.4vw,1.4rem); white-space:normal; }
+.ranking .ranking-barras { min-width: 630px; position: relative; }
+.ranking .manager-plot { position: relative; height: clamp(340px,45vh,500px); }
+.ranking .distribution td:nth-child(n+3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ranking .distribution tr.seleccion > * { background: var(--soft); box-shadow: inset 0 -2px var(--accent); }
+.ranking .distribution a, .ranking summary { color:var(--accent); }
+.ranking .filters input { width:100%; min-width:0; padding:.65rem; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:7px; }
+.ranking .manager-card, .ranking .filters { max-width:100%; }
+.ranking .filters label { overflow-wrap:anywhere; }
+.ranking .manager-scroll:focus-visible, .ranking summary:focus-visible { outline:2px solid var(--accent); }
+.ranking [id] { scroll-margin-top:5rem; }
