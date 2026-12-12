@@ -19,7 +19,7 @@
             <dt>Referencia de las cuatro carreras</dt><dd>@(r.General==null?"Sin referencia":Nota(r.General))</dd>
             <dt>Planteles con muestra suficiente</dt><dd>@r.Elegibles de @r.Planteles.Length</dd>
             <dt>Mínimo de notas válidas</dt><dd>@r.Minimo</dd>
-            <dt>Versión de equivalencias</dt><dd>@informe.Version</dd>
+            @if(MostrarDetallesDeRevision){<dt>Versión de equivalencias</dt><dd>@informe.Version</dd>}
         </dl>
         <p>El volumen incluye alumnos sin promedio. La referencia usa las notas válidas de las cuatro carreras, incluidas modalidades y procedencias sin identificar.</p>
         <h3>Distribución de los @r.Total alumnos</h3>
@@ -46,6 +46,8 @@
     </div>
     <p>Procedencia sin identificar · @r.Desconocida.Total alumnos fuera de los rankings.</p>
 </details>
+@if(MostrarDetallesDeRevision)
+{
 <details class="surface panel manager-card">
     <summary>Muestra insuficiente (@(r.Planteles.Length-r.Elegibles) planteles)</summary>
     <p>Se requieren @r.Minimo notas válidas por plantel. Estos alumnos sí se cuentan al medir la aportación.</p>
@@ -58,6 +60,7 @@
         </table>
     </div>
 </details>
+}
 <details class="surface panel manager-card" id="cuadrantes">
     <summary>Cantidad contra calidad</summary>
     @if(r.General==null || r.Mediana==null)

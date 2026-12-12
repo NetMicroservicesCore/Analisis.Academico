@@ -139,9 +139,9 @@ public class AnaliticaTests
         }
     }
 
-    /// <summary>CA-05-08, 11 y 13. Comprueba paginación, estados MVC y rechazo de solicitudes sin token.</summary>
+    /// <summary>CA-05-08, 11 y 13. Comprueba las secciones ocultas, estados MVC y rechazo de solicitudes sin token.</summary>
     [Fact]
-    public async Task Mvc_PaginaSoloEquivalenciasYProtegeRevisiones()
+    public async Task Mvc_OcultaDetallesDeRevisionInclusoAlSolicitarUnaPagina()
     {
         using var host = new HostPruebas();
         using var web = host.WithWebHostBuilder(b => b.ConfigureServices(s =>
@@ -155,8 +155,13 @@ public class AnaliticaTests
         var html = WebUtility.HtmlDecode(await client.GetStringAsync(ruta + "analitica?paginaEquivalencias=2"));
         Assert.Contains("Único bachillerato con muestra suficiente", html);
         Assert.DoesNotContain("Bachilleratos con promedios más bajos", html);
-        Assert.Contains("Página 2", html);
-        Assert.Equal(10, html.Split("id=\"equivalencias\"")[1].Split("<tbody>")[1].Split("</tbody>")[0].Split("<tr>").Length - 1);
+        Assert.DoesNotContain("Muestra insuficiente", html);
+        Assert.DoesNotContain("Revisar equivalencias", html);
+        Assert.DoesNotContain("#equivalencias", html);
+        Assert.DoesNotContain("id=\"equivalencias\"", html);
+        Assert.Contains("Otras modalidades", html);
+        Assert.Contains("Cantidad contra calidad", html);
+        Assert.Contains("Descargar tabla", html);
         Assert.Contains("Sin alumnos", await client.GetStringAsync(ruta + "analitica?periodo=2026-2"));
         var error = await client.GetAsync(ruta + "analitica?periodo=2026-1");
         Assert.Equal(HttpStatusCode.ServiceUnavailable, error.StatusCode);

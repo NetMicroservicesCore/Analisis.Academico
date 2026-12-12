@@ -10,5 +10,5 @@
     <span>Promedio · @Nota(p.Visible)</span>
     <span>Con promedio válido · @p.Validos</span>
     <span>Sin promedio válido · @p.Faltantes</span>
-    @if(p.Validos<Model.Minimo && p.Id!="otros"){<span>Muestra insuficiente</span>}
+    @if(MostrarDetallesDeRevision && p.Validos<Model.Minimo && p.Id!="otros"){<span>Muestra insuficiente</span>}
 </span>

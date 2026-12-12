@@ -39,7 +39,17 @@
         </form>
         <div class="contexto">
             <span>@(r.Referencial?"Referencial · mínimo 5 alumnos con promedio válido":"Mínimo 10 alumnos con promedio válido para comparar medias")</span>
-            @if(Model.Pendientes>0){<a href="#equivalencias" id="ver-pendientes">Preliminar · @Model.Pendientes variantes por revisar</a>}
+            @if(Model.Pendientes>0)
+            {
+                @if(MostrarDetallesDeRevision)
+                {
+                    <a href="#equivalencias" id="ver-pendientes">Preliminar · @Model.Pendientes variantes por revisar</a>
+                }
+                else
+                {
+                    <span>Resultados preliminares</span>
+                }
+            }
         </div>
         @if(informe.Carreras.Length<4){<p role="status">Catálogo incompleto · @informe.Carreras.Length de 4 carreras disponibles. No se muestra la referencia general.</p>}
         @if(r.Total==0 || r.Planteles.Length==0)
@@ -87,7 +97,10 @@
             }
         }
         <partial name="_DetalleAnalitica" model="Model"/>
-        <partial name="_EquivalenciasAnalitica" model="Model"/>
+        @if(MostrarDetallesDeRevision)
+        {
+            <partial name="_EquivalenciasAnalitica" model="Model"/>
+        }
     }
 </div>
 <script defer src="~/js/analitica.js" asp-append-version="true"></script>

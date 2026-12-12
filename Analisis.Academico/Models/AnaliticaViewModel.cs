@@ -9,6 +9,8 @@ public record AnaliticaViewModel(string? Periodo, string? Carrera, InformeAnalit
     int Variantes, int Pendientes, bool Abrir, bool Revision)
 {
     public const int Tamano = 10;
+    /// <summary>Permite volver a mostrar la muestra insuficiente y la revisión de equivalencias en CU-05.</summary>
+    public static bool MostrarDetallesDeRevision => false;
     public int Inicio => (Pagina - 1) * Tamano;
 
     /// <summary>Acota la solicitud a páginas de diez sin recalcular los indicadores sobre la página.</summary>
