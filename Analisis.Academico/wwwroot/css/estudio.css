@@ -1,0 +1,31 @@
+.estudio .heading > a, .estudio h3 { color:var(--accent); }
+.estudio .filters p, .estudio .panel > p, .estudio .criterio span { color:var(--muted); font-size:.9rem; line-height:1.5; }
+.estudio .filters p { flex:2 1 15rem; margin:0; }
+.estudio .accion-ficha, .estudio .cerrar-ficha { background:var(--soft); color:var(--accent); padding:.65rem .9rem; border:1px solid var(--line); border-radius:.6rem; font-weight:600; cursor:pointer; }
+.estudio .accion-ficha:hover, .estudio .cerrar-ficha:hover { border-color:var(--accent); }
+.estudio .criterio { margin:1.25rem 0; padding-left:1rem; border-left:3px solid var(--chart-a); display:grid; gap:.35rem; }
+.estudio .manager-indicadores { grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr)); }
+.estudio .metric { display:flex; flex-direction:column; align-items:flex-start; gap:.4rem; }
+.estudio .metric h3 { color:var(--muted); margin:0; }
+.estudio .metric small { white-space:normal; line-height:1.35; }
+.estudio .metric strong { margin-top:auto; }
+.estudio .panel h2 { margin:0 0 .85rem; }
+.estudio h3 { font-size:1rem; margin:1.35rem 0 .65rem; }
+.estudio .manager-scroll { margin-top:1rem; }
+.estudio .distribution td, .estudio .distribution th:not(:first-child) { text-align:right!important; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.estudio .distribution th:first-child { min-width:12rem; text-align:left; white-space:normal; }
+.estudio .distribution [scope=rowgroup] { background:var(--soft); color:var(--accent); }
+.estudio .marco { height:330px; min-width:660px; position:relative; margin-bottom:1rem; }
+.estudio .encabezado-modelo { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.6rem; }
+.estudio #selector-evento select { margin-left:.5rem; }
+.estudio dialog { background:var(--surface); color:var(--ink); margin:auto; border:1px solid var(--line); border-radius:16px; width:min(1160px,95vw); max-height:90dvh; padding:1rem; }
+.estudio dialog::backdrop { background:rgb(8 15 34 / 58%); }
+.estudio dialog .panel { border:none; padding:.5rem 0; box-shadow:none; }
+.estudio .cerrar-ficha { position:sticky; top:0; display:block; margin-left:auto; z-index:1; }
+.estudio :focus-visible { outline:2px solid var(--accent); }
+@media(max-width:600px) {
+    .estudio .filters label, .estudio .filters p { flex-basis:100%; }
+    .estudio .manager-indicadores { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .estudio .manager-indicadores .metric { padding:.8rem; }
+    .estudio .manager-indicadores strong { font-size:1.25rem; }
+}

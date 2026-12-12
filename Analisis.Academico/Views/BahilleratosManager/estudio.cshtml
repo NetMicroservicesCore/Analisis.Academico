@@ -1,0 +1,185 @@
+@using Panorama.Application.Estudio
+@using Panorama.Domain.Estudio
+@using static Analisis.Academico.Models.EstudioAcademicoViewModel
+@model EstudioAcademicoViewModel
+@{
+    Layout = "_PanoramaLayout";
+    ViewData["Title"] = "Academico-Familiar · SAMMVS";
+}
+<link rel="stylesheet" href="~/css/estudio.css" asp-append-version="true" />
+<div class="manager estudio">
+    <section class="heading">
+        <div>
+            <div class="eyebrow">Dirección académica · Bachilleratos</div>
+            <h1>Académico y familiar</h1>
+            <p>Promedios de ingreso por estructura familiar y nivel de ingreso · @Model.Periodo</p>
+        </div>
+        <a asp-action="Manager" asp-route-periodo="@Model.Periodo">← Volver a Bachilleratos</a>
+    </section>
+    <span id="estado-estudio" class="sr-only" role="status"></span>
+    @if (Model.Error)
+    {
+        <section class="surface panel" role="alert">
+            <h2>Estudio no disponible</h2><p>No se pudo completar la consulta de Atlas.</p>
+            <a asp-action="EstudioAcademico" asp-route-periodo="@Model.Periodo">Reintentar</a>
+        </section>
+    }
+    else if (Model.Informe is not { } informe)
+    {
+        <section class="surface panel"><h2>Sin matrícula disponible</h2></section>
+    }
+    else
+    {
+        var b = informe.Base;
+        var bajo = informe.Bajo.Cruda;
+        <form id="periodo-estudio" method="get" asp-action="EstudioAcademico" class="surface filters">
+            <label>Periodo escolar
+                <select name="periodo">
+                    @foreach (var p in Model.Periodos)
+                    {
+                        <option selected="@(p == Model.Periodo)">@p</option>
+                    }
+                </select>
+            </label>
+            <button type="submit" class="primary">Aplicar filtros</button>
+            <p>Se comparan las cuatro carreras autorizadas, sin restringir por plantel.</p>
+            <button type="button" class="accion-ficha" aria-haspopup="dialog" aria-controls="ficha-estudio" hidden>Ficha de cálculo e incidencias</button>
+        </form>
+        <div class="criterio" role="note">
+            <strong>@Model.Criterio</strong>
+            <span>La estructura se deduce de los nombres registrados. No acredita convivencia ni explica por sí sola las calificaciones.</span>
+            @if (b.Flujo.Any(x => !x.EnCatalogo || x.Elegibles == 0))
+            {
+                <strong>Cobertura incompleta. Revisa las carreras en la ficha de cálculo.</strong>
+            }
+        </div>
+        <partial name="_FichaEstudio" model="b" />
+        @if (b.P == 0)
+        {
+            <section class="surface panel manager-card"><h2>@(b.Flujo.Sum(d => d.Seleccionados) == 0 ? "Sin matrícula en las carreras autorizadas" : "Sin promedios válidos para esta cohorte")</h2></section>
+        }
+        else
+        {
+            <section aria-label="Resumen de promedios bajos" class="manager-indicadores">
+                @foreach (var (titulo, valor, nota) in new[] {
+                    ("Alumnos válidos", b.P.ToString(), "Promedio y sexo válidos"),
+                    ("Ambos registrados", bajo.Ambos.N.ToString(), $"De {b.F} con estructura conocida"),
+                    ("Un solo progenitor", bajo.Uno.N.ToString(), $"De {b.F} con estructura conocida"),
+                    ("Bajo · Ambos", Porcentaje(bajo.Ambos), $"{bajo.Ambos.K} de {bajo.Ambos.N}"),
+                    ("Bajo · Un progenitor", Porcentaje(bajo.Uno), $"{bajo.Uno.K} de {bajo.Uno.N}"),
+                    ("Diferencia", bajo.Diferencia.HasValue ? Numero(bajo.Diferencia, 1) + " pp" : "Sin dato", "Uno menos ambos") })
+                {
+                    <article class="surface metric manager-card"><h3>@titulo</h3><strong>@valor</strong><small>@nota</small></article>
+                }
+            </section>
+            <article class="surface panel manager-card">
+                <h2>Extremos del promedio de bachillerato</h2>
+                <p>Bajo &lt; 7.5 · Alto ≥ 9.0 · Cada porcentaje incluye su intervalo de Wilson al 95 %.</p>
+                <div class="manager-scroll" role="region" tabindex="0" aria-label="Resumen de promedios por grupo">
+                    <table class="distribution">
+                        <thead><tr><th>Grupo</th><th>Alumnos</th><th>Media</th><th>Bajo · k/n, % [IC]</th><th>Alto · k/n, % [IC]</th></tr></thead>
+                        @foreach (var (seccion,filas) in new[] { ("Progenitores registrados", informe.Estructuras), ("Ingreso familiar", informe.Ingresos) })
+                        {
+                            <tbody>
+                                <tr><th scope="rowgroup" colspan="5">@seccion</th></tr>
+                                @foreach (var fila in filas)
+                                {
+                                    <tr><th scope="row">@fila.Grupo</th><td>@fila.N</td><td>@Numero((double?)fila.Media,3)</td>
+                                        <td>@Detalle(fila.Bajo)</td><td>@Detalle(fila.Alto)</td></tr>
+                                }
+                            </tbody>
+                        }
+                    </table>
+                </div>
+                @foreach (var m in new[] { informe.Bajo, informe.Alto })
+                {
+                    <p><strong>@m.Evento</strong> · Diferencia @(m.Cruda.Diferencia.HasValue ? Numero(m.Cruda.Diferencia,1) + " pp" : "sin dato") ·
+                        Fisher bilateral @(m.Cruda.Fisher.HasValue ? "p " + P(m.Cruda.Fisher) : "sin contraste estimable")</p>
+                }
+            </article>
+            <partial name="_BarrasEstudio" model="@(new GraficaEstudio("ingreso", "Promedios bajos por ingreso familiar", informe.PorIngreso, b.M))" />
+            <article class="surface panel manager-card">
+                <div class="encabezado-modelo">
+                    <h2>Razones de momios ajustadas</h2>
+                    <label id="selector-evento" hidden>Resultado
+                        <select id="evento-estudio"><option value="bajo">Bajo · &lt; 7.5</option><option value="alto">Alto · ≥ 9.0</option></select>
+                    </label>
+                </div>
+                <p>Referencias · Ambos progenitores, hombre, Ingeniería en Tecnologías de la Información e Innovación Digital y @b.Particion.Bloques[0].Nombre.</p>
+                <p>Una OR mayor que 1 indica mayores momios del evento frente a su referencia. No equivale a un incremento proporcional de la probabilidad.</p>
+                @foreach (var (id,m) in new[] { ("bajo",informe.Bajo), ("alto",informe.Alto) })
+                {
+                    <section data-evento="@id">
+                        <h3>@m.Evento · @m.Eventos eventos de @b.M alumnos con datos completos</h3>
+                        @if (m.Error != null)
+                        {
+                            <p>No estimable · @m.Error</p>
+                        }
+                        else
+                        {
+                            <div class="manager-scroll" role="region" aria-label="Bosque de OR y tabla de contrastes" tabindex="0">
+                                <div class="bosque marco" hidden>
+                                    <canvas role="img" aria-label="Razones de momios e intervalos del 95 %. Valores en la tabla siguiente."></canvas>
+                                </div>
+                                <script type="application/json">@Json.Serialize(m.Ajustados)</script>
+                                <table class="distribution">
+                                    <thead><tr><th>Contraste</th><th>OR [IC 95 %]</th><th>p de Wald</th></tr></thead>
+                                    <tbody>@foreach (var c in m.Ajustados)
+                                    {
+                                        <tr><th scope="row">@c.Nombre</th><td>@Momios(c)</td><td>@P(c.P)</td></tr>
+                                    }</tbody>
+                                </table>
+                            </div>
+                        }
+                        <h3>Interacción entre estructura e ingreso</h3>
+                        @if (m.Interaccion is { } prueba)
+                        {
+                            <p>Razón de verosimilitudes · χ² @Numero(prueba.Estadistico) · @prueba.Gl gl · p @P(prueba.P)</p>
+                            @if (prueba.P >= 0.05) { <p>No se detectó evidencia suficiente de interacción.</p> }
+                            @foreach (var efecto in prueba.Efectos)
+                            {
+                                <p>@efecto.Nombre · Un progenitor frente a ambos · OR @Momios(efecto) · p @P(efecto.P)</p>
+                            }
+                        }
+                        else { <p>No estimable · @m.ErrorInteraccion</p> }
+                    </section>
+                }
+            </article>
+            <partial name="_BarrasEstudio" model="@(new GraficaEstudio("carrera", "Promedios bajos por carrera", informe.PorCarrera, b.F))" />
+            <article class="surface panel manager-card">
+                <h2>Sensibilidad al umbral</h2>
+                <p>Un solo progenitor frente a ambos. Los porcentajes usan estructura conocida y las OR usan los mismos @b.M casos completos.</p>
+                <div class="manager-scroll" tabindex="0" role="region" aria-label="Sensibilidad a tres umbrales">
+                    <table class="distribution">
+                        <thead><tr><th>Evento</th><th>Ambos [IC 95 %]</th><th>Uno [IC 95 %]</th><th>p Fisher</th><th>Eventos/n</th><th>OR [IC 95 %]</th><th>p Wald</th></tr></thead>
+                        <tbody>@foreach (var m in informe.Sensibilidad)
+                        {
+                            var c = m.Ajustados.FirstOrDefault();
+                            <tr><th scope="row">@m.Evento</th><td>@Detalle(m.Cruda.Ambos)</td><td>@Detalle(m.Cruda.Uno)</td><td>@P(m.Cruda.Fisher)</td>
+                                <td>@m.Eventos/@b.M</td><td>@(m.Error ?? Momios(c))</td><td>@P(c?.P)</td></tr>
+                        }</tbody>
+                    </table>
+                </div>
+                <p>@DescribirSensibilidad(informe.Sensibilidad)</p>
+                <p>El contraste principal es un solo progenitor frente a ambos para promedio bajo &lt; 7.5 (α = 0.05). Los demás análisis son exploratorios.</p>
+            </article>
+            <article class="surface panel manager-card">
+                <h2>¿Cómo cambia la asociación al incluir el ingreso?</h2>
+                <p>Índice medio del rango de ingreso (1–14, sin unidades monetarias) · Ambos @Numero(informe.OrdenMedio[0]) · Un progenitor @Numero(informe.OrdenMedio[1])</p>
+                <p>Ambos modelos ajustan por sexo y carrera en los mismos @b.M alumnos. Las asociaciones no permiten establecer causalidad.</p>
+                <div class="manager-scroll" tabindex="0" role="region" aria-label="Comparación de ajustes por ingreso">
+                    <table class="distribution">
+                        <thead><tr><th>Evento</th><th>Sin ingreso · OR [IC 95 %]</th><th>p</th><th>Con ingreso · OR [IC 95 %]</th><th>p</th><th>Cambio de OR</th></tr></thead>
+                        <tbody>@foreach (var m in new[] { informe.Bajo, informe.Alto })
+                        {
+                            var c = m.Ajustados.FirstOrDefault();
+                            <tr><th scope="row">@m.Evento</th><td>@(m.ErrorReducido ?? Momios(m.SinIngreso))</td><td>@P(m.SinIngreso?.P)</td>
+                                <td>@(m.Error ?? Momios(c))</td><td>@P(c?.P)</td><td>@Numero(c?.OR - m.SinIngreso?.OR)</td></tr>
+                        }</tbody>
+                    </table>
+                </div>
+            </article>
+        }
+    }
+</div>
+<script defer src="~/js/estudio.js" asp-append-version="true"></script>

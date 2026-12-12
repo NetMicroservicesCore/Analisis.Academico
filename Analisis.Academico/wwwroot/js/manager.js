@@ -1,11 +1,25 @@
 (() => {
     const manager = document.querySelector(".manager");
-    function setLoading(loading) {
+    /** Activa o retira los esqueletos de Manager y anuncia el destino al lector de pantalla. */
+    function setLoading(loading, mensaje = "Cargando promedios") {
+        if (!loading) {
+            manager.querySelector("#espera-estudio").hidden = true;
+            manager.querySelector("#contenido-manager").hidden = false;
+        }
         manager.classList.toggle("loading", loading);
         manager.setAttribute("aria-busy", String(loading));
         const status = manager.querySelector("#manager-status");
-        if (status) status.textContent = loading ? "Cargando promedios" : "";
+        if (status) status.textContent = loading ? mensaje : "";
     }
+    /** Anuncia el estudio únicamente al navegar en esta pestaña. */
+    function abrirEstudio(evento) {
+        if (!evento.ctrlKey && !evento.metaKey && !evento.shiftKey && !evento.altKey) {
+            manager.querySelector("#espera-estudio").hidden = false;
+            manager.querySelector("#contenido-manager").hidden = true;
+            setLoading(true, "Cargando estudio académico y familiar");
+        }
+    }
+    manager.querySelector("#enlace-estudio")?.addEventListener("click", abrirEstudio);
     manager.querySelector("form")?.addEventListener("submit", () => setLoading(true));
     manager.querySelector(".manager-pages")?.addEventListener("click", e => {
         if (e.target.closest("a") && !e.ctrlKey && !e.metaKey && !e.shiftKey) setLoading(true);

@@ -5,6 +5,8 @@ using Panorama.Application;
 using Panorama.Infrastructure;
 using Panorama.Application.Bachilleratos;
 using Panorama.Infrastructure.Bachilleratos;
+using Panorama.Application.Estudio;
+using Panorama.Infrastructure.Estudio;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +19,11 @@ builder.Services.AddSingleton<ConsultaBachilleratosAtlas>();
 builder.Services.AddSingleton<IConsultaBachilleratos>(sp => sp.GetRequiredService<ConsultaBachilleratosAtlas>());
 builder.Services.AddSingleton<IFuenteRanking, FuenteRankingAtlas>();
 builder.Services.AddScoped<ConsultarRanking>();
+// CU-04 usa la conexión de Bachilleratos y una regla de cohorte independiente por periodo.
+builder.Services.AddSingleton(builder.Configuration.GetSection("EstudioAcademico").Get<OpcionesEstudio>() ?? new());
+builder.Services.AddSingleton<IFuenteEstudio, FuenteEstudioAtlas>();
+builder.Services.AddSingleton<IMotorLogistico, MotorLogistico>();
+builder.Services.AddScoped<ConsultarEstudioAcademico>();
 
 builder.Services.AddSingleton(sp =>
 {

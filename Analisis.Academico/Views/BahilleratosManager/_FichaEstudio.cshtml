@@ -1,0 +1,46 @@
+@using Panorama.Application.Estudio
+@using Panorama.Domain.Estudio
+@using static Analisis.Academico.Models.EstudioAcademicoViewModel
+@model CohorteResumen
+<section id="detalle-estudio" class="surface panel">
+    <h2 id="titulo-ficha">Ficha de cálculo e incidencias</h2>
+    <p>Selección @Model.Flujo.Sum(x => x.Seleccionados) · Cohorte @Model.Flujo.Sum(x => x.Elegibles) · Válidos @Model.P · Estructura conocida @Model.F · Ingreso conocido @Model.I · Casos completos @Model.M</p>
+    <h3>Depuración por carrera</h3>
+    <p>Las primeras cuatro exclusiones se cuentan una vez. Un alumno válido puede carecer tanto de estructura como de ingreso. Sin grupo es un diagnóstico de la selección original.</p>
+    <div class="manager-scroll" tabindex="0" role="region" aria-label="Depuración y casos completos">
+        <table class="distribution">
+            <thead><tr><th>Carrera</th><th>Selección</th><th>Sin grupo</th><th>Cohorte</th><th>Identidad</th><th>Antecedente</th><th>Nota</th><th>Sexo</th><th>Pérdidas</th><th>Válidos</th><th>Sin estructura</th><th>Sin ingreso</th><th>Completos</th></tr></thead>
+            <tbody>
+                @foreach (var d in Model.Flujo)
+                {
+                    <tr><th scope="row">@d.Carrera @(!d.EnCatalogo ? "· Ausente del catálogo" : "")</th><td>@d.Seleccionados</td>
+                        <td>@d.SinGrupo</td><td>@d.Elegibles</td><td>@d.Identidad</td><td>@d.Antecedente</td><td>@d.Nota</td><td>@d.Sexo</td>
+                        <td>@(d.Elegibles - d.Validos)</td><td>@d.Validos</td><td>@d.SinFamilia</td><td>@d.SinIngreso</td><td>@d.Completos</td></tr>
+                }
+            </tbody>
+            <tfoot><tr><th scope="row">Total</th><td>@Model.Flujo.Sum(x=>x.Seleccionados)</td><td>@Model.Flujo.Sum(x=>x.SinGrupo)</td>
+                <td>@Model.Flujo.Sum(x=>x.Elegibles)</td><td>@Model.Flujo.Sum(x=>x.Identidad)</td><td>@Model.Flujo.Sum(x=>x.Antecedente)</td>
+                <td>@Model.Flujo.Sum(x=>x.Nota)</td><td>@Model.Flujo.Sum(x=>x.Sexo)</td><td>@(Model.Flujo.Sum(x=>x.Elegibles)-Model.P)</td>
+                <td>@Model.P</td><td>@(Model.P-Model.F)</td><td>@(Model.P-Model.I)</td><td>@Model.M</td></tr></tfoot>
+        </table>
+    </div>
+    @foreach (var item in Model.Incidencias) { <p>@item.Key · @item.Value</p> }
+    <h3>Ingreso familiar · Equivalencias v1</h3>
+    <p>Las frecuencias cuentan alumnos válidos con ingreso registrado. Las fusiones se deciden sobre los casos completos antes de evaluar las notas.</p>
+    @foreach (var paso in Model.Particion.Pasos) { <p>@paso</p> }
+    <div class="manager-scroll" tabindex="0" role="region" aria-label="Rangos originales y niveles fusionados">
+        <table class="distribution">
+            <thead><tr><th>Orden</th><th>Rango en pesos</th><th>Alumnos</th><th>Inicial</th><th>Final</th></tr></thead>
+            <tbody>@foreach (var r in Familia.Rangos)
+            {
+                <tr><th scope="row">@r.Orden</th><td>@r.Etiqueta</td><td>@Model.Frecuencias[r.Orden - 1]</td>
+                    <td>@Familia.Niveles[r.Nivel]</td><td>@Model.Particion.Bloques[Model.Particion.Indice(r)].Nombre</td></tr>
+            }</tbody>
+        </table>
+    </div>
+    <h3>Método</h3>
+    <p>Wilson al 95 % y Fisher bilateral. Modelo logístico sobre casos completos con referencias Ambos, Hombre, Ingeniería y @Model.Particion.Bloques[0].Nombre. IC de Wald al 95 % y prueba global de interacción por razón de verosimilitudes.</p>
+</section>
+<dialog id="ficha-estudio" aria-labelledby="titulo-ficha">
+    <button type="button" class="cerrar-ficha" autofocus>Cerrar</button>
+</dialog>

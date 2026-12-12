@@ -1,0 +1,26 @@
+@using Panorama.Application.Estudio
+@using Panorama.Domain.Estudio
+@using static Analisis.Academico.Models.EstudioAcademicoViewModel
+@model GraficaEstudio
+<article class="surface panel manager-card" id="grafica-@Model.Id">
+    <h2>@Model.Titulo</h2>
+    <p>Promedio inferior a 7.5 · @Model.N alumnos · Las líneas indican intervalos de Wilson del 95 %.</p>
+    @if (Model.N == 0)
+    {
+        <p>Sin datos suficientes para este cruce.</p>
+    }
+    else
+    {
+        <div class="manager-scroll" tabindex="0" role="region" aria-label="@Model.Titulo">
+            <div class="barras marco" hidden><canvas role="img" aria-label="@Model.Titulo. Valores en la tabla siguiente."></canvas></div>
+            <script type="application/json">@Json.Serialize(Model.Filas)</script>
+            <table class="distribution">
+                <thead><tr><th>Grupo</th><th>Ambos · k/n, % [IC]</th><th>Un progenitor · k/n, % [IC]</th></tr></thead>
+                <tbody>@foreach (var fila in Model.Filas)
+                {
+                    <tr><th scope="row">@fila.Grupo</th><td>@Detalle(fila.Ambos)</td><td>@Detalle(fila.Uno)</td></tr>
+                }</tbody>
+            </table>
+        </div>
+    }
+</article>

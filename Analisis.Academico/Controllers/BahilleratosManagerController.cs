@@ -4,12 +4,38 @@ using Microsoft.Extensions.Caching.Memory;
 using Panorama.Application.Bachilleratos;
 using System.Security.Cryptography;
 using System.Text;
+using Panorama.Application.Estudio;
 
 namespace Analisis.Academico.Controllers;
 
 public class BahilleratosManagerController(IConsultaBachilleratos consulta, IMemoryCache cache,
-    ILogger<BahilleratosManagerController> logger, ConsultarRanking ranking, IConfiguration configuracion) : Controller
+    ILogger<BahilleratosManagerController> logger, ConsultarRanking ranking, IConfiguration configuracion,
+    ConsultarEstudioAcademico estudio) : Controller
 {
+    /// <summary>Presenta los agregados de CU-04 sin exponer expedientes ni detalles de conexión.</summary>
+    /// <param name="periodo">Periodo institucional o el último disponible si se omite.</param>
+    /// <param name="ct">Cancela la consulta y los modelos si se interrumpe la petición.</param>
+    /// <returns>Vista estudio, HTTP 400 para periodos ajenos o 503 con reintento ante fallo de consulta.</returns>
+    [HttpGet]
+    public async Task<IActionResult> EstudioAcademico(string? periodo, CancellationToken ct = default)
+    {
+        try
+        {
+            var resultado = await estudio.EjecutarAsync(periodo, ct);
+            return View("estudio", EstudioAcademicoViewModel.Crear(resultado));
+        }
+        catch (PeriodoEstudioInvalidoException)
+        {
+            return BadRequest("Periodo fuera del catálogo del estudio.");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        {
+            logger.LogWarning("Estudio académico no disponible ({Tipo})", ex.GetType().Name);
+            Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            return View("estudio", new EstudioAcademicoViewModel(periodo, [], "", null, true));
+        }
+    }
+
     private string? ClaveRevision => configuracion["Ranking:ClaveRevision"] is { Length: >= 24 } clave ? clave : null;
 
     [HttpGet]
