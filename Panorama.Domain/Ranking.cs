@@ -42,10 +42,12 @@ public static partial class CalculoRanking
         new string(valor.ToUpperInvariant().Normalize(NormalizationForm.FormD)
             .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray()), " ").Trim();
 
-    private static Variante Resolver(Origen origen, int cantidad, IReadOnlyDictionary<string, string> decisiones)
+    /// <summary>Identifica la variante por nombre y ubicación y aplica la revisión vigente del periodo para CU-03 y CU-05.</summary>
+    public static Variante Resolver(Origen origen, int cantidad, IReadOnlyDictionary<string, string> decisiones,
+        string? denominacionAbreviada = null)
     {
         string normal = Normalizar(origen.Escuela);
-        var familia = Familia().Match(normal);
+        var familia = Familia().Match(denominacionAbreviada ?? normal);
         bool numerada = familia.Success && Numeros().Count(normal) == 1;
         string propuesta = numerada ? familia.Groups[1].Value.Replace(" ", "") + " " + familia.Groups[2].Value : normal;
         bool revisada = decisiones.TryGetValue(origen.Id, out var decision);

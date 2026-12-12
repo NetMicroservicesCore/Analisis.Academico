@@ -1,0 +1,62 @@
+@using Panorama.Domain.Bachilleratos
+@using static Analisis.Academico.Models.AnaliticaViewModel
+@model AnaliticaViewModel
+@{
+    var informe=Model.Informe!;
+    var filas=informe.Resultado.Variantes;
+    var fin=Model.Inicio+filas.Length;
+}
+@* Solo las diez variantes de esta página se incluyen en la tabla y en el formulario de revisión. *@
+<details class="surface panel manager-card" id="equivalencias" open="@Model.Abrir">
+    <summary>Revisar equivalencias (@Model.Variantes variantes) · Versión @informe.Version</summary>
+    @if(filas.Length>0)
+    {
+        <p>Variantes @(Model.Inicio+1)–@fin de @Model.Variantes · @Model.Pendientes pendientes en el filtro</p>
+        @if(Model.Revision)
+        {
+            <p>Para unir variantes de la misma localidad, confirma el mismo nombre definitivo. Para separarlas, usa nombres distintos. El nombre corto se aplica al plantel en todo el periodo. Déjalo vacío para usar el automático.</p>
+            <form method="post" asp-action="RevisarAnalitica" class="filters" id="revisar-analitica">
+                <input type="hidden" name="periodo" value="@Model.Periodo"/>
+                <input type="hidden" name="carrera" value="@Model.Carrera"/>
+                <input type="hidden" name="pagina" value="@Model.Pagina"/>
+                <input type="hidden" name="version" value="@informe.Version"/>
+                <label>Variante<select name="origen" required>
+                    @foreach(var fila in filas)
+                    {
+                        var v=fila.Variante;
+                        <option value="@v.Origen.Id" data-nombre="@v.Nombre" data-alias="@fila.Alias">@v.Origen.Escuela · @v.Origen.Ubicacion</option>
+                    }
+                </select></label>
+                <label>Nombre definitivo<input name="nombre" maxlength="200" required list="tipos-procedencia"/></label>
+                <datalist id="tipos-procedencia"><option value="@CalculoAnalitica.Abierta"></option><option value="@CalculoAnalitica.Acuerdo"></option></datalist>
+                <label>Nombre corto<input name="alias" maxlength="60"/></label>
+                <label>Clave de revisión<input name="clave" type="password" autocomplete="off" required/></label>
+                <button type="submit" class="primary">Confirmar</button>
+            </form>
+        }
+        <div class="manager-scroll" role="region" aria-label="Equivalencias de planteles" tabindex="0">
+            <table class="distribution">
+                <thead><tr><th>Nombre original</th><th>Ubicación</th><th>Alumnos</th><th>Normalizado</th><th>Regla</th><th>Tipo</th><th>Propuesta</th><th>Definitivo</th><th>Nombre corto</th><th>Estado</th></tr></thead>
+                <tbody>@foreach(var fila in filas)
+                {
+                    var v=fila.Variante;
+                    <tr><th scope="row">@v.Origen.Escuela</th><td>@v.Origen.Ubicacion</td><td>@v.N</td><td>@v.Normalizada</td>
+                        <td>@v.Regla</td><td>@(fila.Modalidad==null?"Plantel":"Modalidad")</td><td>@v.Propuesta</td>
+                        <td>@v.Nombre</td><td>@fila.Corto</td><td>@(v.Revisada?"Confirmada":v.Pendiente?"Pendiente":"Automática")</td></tr>
+                }</tbody>
+            </table>
+        </div>
+        <nav class="manager-pages" aria-label="Páginas de equivalencias">
+            @if(Model.Pagina>1)
+            {
+                <a asp-action="analitica" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-paginaEquivalencias="@(Model.Pagina-1)" asp-fragment="equivalencias">← Anterior</a>
+            }
+            <span>Página @Model.Pagina</span>
+            @if(fin<Model.Variantes)
+            {
+                <a asp-action="analitica" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-paginaEquivalencias="@(Model.Pagina+1)" asp-fragment="equivalencias">Siguiente →</a>
+            }
+        </nav>
+    }
+    else { <p>Sin variantes disponibles para este filtro.</p> }
+</details>

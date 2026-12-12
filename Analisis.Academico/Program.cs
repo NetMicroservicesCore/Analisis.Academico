@@ -19,6 +19,10 @@ builder.Services.AddSingleton<ConsultaBachilleratosAtlas>();
 builder.Services.AddSingleton<IConsultaBachilleratos>(sp => sp.GetRequiredService<ConsultaBachilleratosAtlas>());
 builder.Services.AddSingleton<IFuenteRanking, FuenteRankingAtlas>();
 builder.Services.AddScoped<ConsultarRanking>();
+// CU-05 reutiliza la conexión de Bachilleratos y aísla sus reglas de aportación y exportación.
+builder.Services.AddSingleton<IFuenteAnalitica, FuenteAnaliticaAtlas>();
+builder.Services.AddSingleton<IExportadorAnalitica, ExportadorAnalitica>();
+builder.Services.AddScoped<ConsultarAnalitica>();
 // CU-04 usa la conexión de Bachilleratos y una regla de cohorte independiente por periodo.
 builder.Services.AddSingleton(builder.Configuration.GetSection("EstudioAcademico").Get<OpcionesEstudio>() ?? new());
 builder.Services.AddSingleton<IFuenteEstudio, FuenteEstudioAtlas>();

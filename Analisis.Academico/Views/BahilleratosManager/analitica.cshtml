@@ -1,0 +1,93 @@
+@using Panorama.Domain.Bachilleratos
+@using static Analisis.Academico.Models.AnaliticaViewModel
+@model AnaliticaViewModel
+@{
+    Layout="_PanoramaLayout";
+    ViewData["Title"]="Analítica de bachilleratos · SAMMVS";
+}
+<link rel="stylesheet" href="~/css/analitica.css" asp-append-version="true" />
+<div class="manager analitica">
+    <section class="heading">
+        <div><div class="eyebrow">Dirección académica · Bachilleratos</div>
+            <h1>Analítica de bachilleratos</h1><p>Procedencia y promedio de ingreso · @Model.Periodo @if(Model.Carrera != null){<span>· @Model.Carrera</span>}</p></div>
+        <a asp-action="Manager" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera">← Volver a Bachilleratos</a>
+    </section>
+    <span id="estado-analitica" class="sr-only" role="status"></span>
+    @if(Model.Informe is not { } informe)
+    {
+        <section class="surface panel" role="alert"><h2>Consulta no disponible</h2><p>No se pudo consultar MongoDB Atlas.</p>
+            <a asp-action="analitica" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera"
+               asp-route-paginaEquivalencias="@Model.Pagina">Reintentar</a></section>
+    }
+    else if(Model.Periodo==null)
+    {
+        <section class="surface panel"><h2>Sin matrícula disponible</h2></section>
+    }
+    else
+    {
+        var r=informe.Resultado;
+        <form method="get" asp-action="analitica" class="surface filters" id="filtros-analitica">
+            <input type="hidden" name="periodo" value="@Model.Periodo"/>
+            <label>Carrera<select name="carrera">
+                <option value="">Todas</option>
+                @foreach(var c in informe.Carreras){<option selected="@(c==Model.Carrera)">@c</option>}
+            </select></label>
+            <button type="submit" class="primary">Aplicar filtros</button>
+            <button id="abrir-analitica" type="button" aria-controls="ficha-analitica" aria-haspopup="dialog" hidden>Ficha de cálculo</button>
+            <a class="descarga" asp-action="DescargarAnalitica" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera"
+               asp-route-version="@informe.Version"><span aria-hidden="true">↓</span> Descargar tabla</a>
+        </form>
+        <div class="contexto">
+            <span>@(r.Referencial?"Referencial · mínimo 5 alumnos con promedio válido":"Mínimo 10 alumnos con promedio válido para comparar medias")</span>
+            @if(Model.Pendientes>0){<a href="#equivalencias" id="ver-pendientes">Preliminar · @Model.Pendientes variantes por revisar</a>}
+        </div>
+        @if(informe.Carreras.Length<4){<p role="status">Catálogo incompleto · @informe.Carreras.Length de 4 carreras disponibles. No se muestra la referencia general.</p>}
+        @if(r.Total==0 || r.Planteles.Length==0)
+        {
+            <section class="surface panel manager-card"><h2>@(r.Total==0?"Sin alumnos para esta selección":"Sin planteles identificados")</h2></section>
+        }
+        else
+        {
+            var maximo=Math.Max(r.Lideres[0].Total,r.Otros?.Total??0);
+            <article class="surface panel manager-card aportaciones">
+                <div class="cabecera-volumen">
+                    <h2>¿De dónde vienen nuestros alumnos?</h2>
+                    <strong>@Concentracion(r)</strong>
+                </div>
+                @if(r.Seguimiento.Length>0){<p class="hallazgo">@Seguimiento(r)</p>}
+                <ol class="lista-volumen">
+                @foreach(var p in r.Otros==null?r.Lideres.AsEnumerable():r.Lideres.Append(r.Otros))
+                {
+                    <li>
+                        <button type="button" class="fila-barra volumen @(p.Id=="otros"?"resto":"")">
+                            <span class="escuela">@p.Corto</span>
+                            <span class="trazo"><span class="barra" style="width:@Ancho(p.Total,maximo)"></span><strong>@p.Total</strong></span>
+                            <partial name="_FichaBarra" model="@(new FichaBarra(p,r.Minimo))"/>
+                        </button>
+                    </li>
+                }
+                </ol>
+            </article>
+            @if(r.Elegibles>0)
+            {
+                <section class="par-medias @(r.Empate?"empate":"")" aria-label="Comparación de promedios">
+                    <partial name="_ListaAnalitica" model="@(new ListaAnalitica(r.Empate?"Bachilleratos con promedios iguales":"Bachilleratos con mejores promedios",r.Mejores,r.General,false,r.Empate))"/>
+                    @if(!r.Empate)
+                    {
+                        <partial name="_ListaAnalitica" model="@(new ListaAnalitica("Bachilleratos con promedios más bajos",r.Menores,r.General,true,false))"/>
+                    }
+                </section>
+                @if(!r.Empate && r.Mejores.Select(x=>x.Id).Intersect(r.Menores.Select(x=>x.Id)).Any())
+                {<p>Algunos planteles aparecen en ambas listas por el número de planteles elegibles o por empates en los promedios.</p>}
+            }
+            else
+            {
+                <section class="surface panel manager-card"><h2>@(r.Planteles.All(p=>p.Validos==0)?"Sin promedios válidos por plantel":"Sin planteles con muestra suficiente")</h2>
+                    <p>Las listas de mayores y menores promedios requieren al menos @r.Minimo alumnos con nota válida por plantel.</p></section>
+            }
+        }
+        <partial name="_DetalleAnalitica" model="Model"/>
+        <partial name="_EquivalenciasAnalitica" model="Model"/>
+    }
+</div>
+<script defer src="~/js/analitica.js" asp-append-version="true"></script>

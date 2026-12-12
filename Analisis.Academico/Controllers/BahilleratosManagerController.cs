@@ -8,9 +8,9 @@ using Panorama.Application.Estudio;
 
 namespace Analisis.Academico.Controllers;
 
-public class BahilleratosManagerController(IConsultaBachilleratos consulta, IMemoryCache cache,
+public partial class BahilleratosManagerController(IConsultaBachilleratos consulta, IMemoryCache cache,
     ILogger<BahilleratosManagerController> logger, ConsultarRanking ranking, IConfiguration configuracion,
-    ConsultarEstudioAcademico estudio) : Controller
+    ConsultarEstudioAcademico estudio, ConsultarAnalitica analisis, IExportadorAnalitica exportador) : Controller
 {
     /// <summary>Presenta los agregados de CU-04 sin exponer expedientes ni detalles de conexión.</summary>
     /// <param name="periodo">Periodo institucional o el último disponible si se omite.</param>
@@ -38,6 +38,11 @@ public class BahilleratosManagerController(IConsultaBachilleratos consulta, IMem
 
     private string? ClaveRevision => configuracion["Ranking:ClaveRevision"] is { Length: >= 24 } clave ? clave : null;
 
+    /// <summary>Valida la clave de revisión de CU-03 y CU-05 sin registrar su valor. Sin configuración no se permiten cambios.</summary>
+    private bool PuedeRevisar(string? clave) => ClaveRevision is string secreto && !string.IsNullOrEmpty(clave) &&
+        CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(clave)),
+            SHA256.HashData(Encoding.UTF8.GetBytes(secreto)));
+
     [HttpGet]
     public async Task<IActionResult> rankin(string? periodo, string? carrera, string? plantel, int pagina = 1,
         int? paginaEquivalencias = null, CancellationToken ct = default)
@@ -59,14 +64,13 @@ public class BahilleratosManagerController(IConsultaBachilleratos consulta, IMem
         }
     }
 
+    /// <summary>Aprueba la variante de Ranking con control de versión y redirige a la página revisada.</summary>
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AprobarEquivalencia([FromForm] string periodo, [FromForm] string? carrera,
         [FromForm] int version, [FromForm] string origen, [FromForm] string nombre, [FromForm] string clave,
         [FromForm] int? paginaEquivalencias, CancellationToken ct)
     {
-        if (ClaveRevision is not string secreto || string.IsNullOrEmpty(clave) ||
-            !CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(clave)),
-                SHA256.HashData(Encoding.UTF8.GetBytes(secreto))))
+        if (!PuedeRevisar(clave))
             return StatusCode(StatusCodes.Status403Forbidden, "Revisión no autorizada. Vuelve al ranking y verifica la clave.");
         if (!ModelState.IsValid || string.IsNullOrWhiteSpace(nombre) || string.IsNullOrWhiteSpace(periodo))
             return BadRequest("Faltan datos para la revisión.");

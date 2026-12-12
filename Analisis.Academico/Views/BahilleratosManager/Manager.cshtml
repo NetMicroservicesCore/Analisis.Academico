@@ -14,6 +14,8 @@
         <div class="heading-actions" style="display:flex;flex-wrap:wrap;gap:.75rem">
         <a class="primary" asp-controller="BahilleratosManager" asp-action="rankin" asp-route-periodo="@Model.Periodo"
            asp-route-carrera="@Model.Carrera" asp-route-plantel="@Model.Seleccion?.Id">Ver ranking</a>
+        <a class="primary" id="enlace-analitica" asp-controller="BahilleratosManager" asp-action="analitica"
+           asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera">analitica</a>
         <a class="primary" id="enlace-estudio" asp-controller="BahilleratosManager" asp-action="EstudioAcademico"
            asp-route-periodo="@Model.Periodo">Academico-Familiar</a>
         </div>
@@ -27,6 +29,13 @@
             }
         </div>
         <div class="surface panel manager-card manager-plot" aria-hidden="true"></div>
+    </section>
+    <section id="espera-analitica" hidden aria-label="Cargando analítica de bachilleratos">
+        <p role="status">Cargando analítica de bachilleratos</p>
+        @for (int panel = 0; panel < 3; panel++)
+        {
+            <div class="surface panel manager-card manager-plot" aria-hidden="true"></div>
+        }
     </section>
     <div id="contenido-manager">
     @if (Model.Error)

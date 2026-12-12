@@ -1,0 +1,14 @@
+@using Panorama.Domain.Bachilleratos
+@using static Analisis.Academico.Models.AnaliticaViewModel
+@model FichaBarra
+@* El lector de pantalla recibe los mismos datos que aparecen al enfocar o tocar la fila. *@
+@{var p=Model.Fila;}
+<span class="detalle-barra sr-only">
+    <strong>@p.Nombre</strong>
+    @if (p.Ubicacion.Length>0) { <span>@p.Ubicacion</span> }
+    <span>Alumnos · @p.Total</span>
+    <span>Promedio · @Nota(p.Visible)</span>
+    <span>Con promedio válido · @p.Validos</span>
+    <span>Sin promedio válido · @p.Faltantes</span>
+    @if(p.Validos<Model.Minimo && p.Id!="otros"){<span>Muestra insuficiente</span>}
+</span>

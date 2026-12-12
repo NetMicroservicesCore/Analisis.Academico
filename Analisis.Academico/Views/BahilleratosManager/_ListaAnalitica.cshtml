@@ -1,0 +1,35 @@
+@using Panorama.Domain.Bachilleratos
+@using static Analisis.Academico.Models.AnaliticaViewModel
+@model ListaAnalitica
+@* Ambas listas usan la misma escala y el mismo criterio visual respecto de la media general. *@
+<article class="surface panel manager-card extremos">
+    <h2>@(Model.Empate && Model.Filas.Length == 1 ? "Único bachillerato con muestra suficiente" : Model.Titulo)</h2>
+    <p>@(Model.Inferiores ? "Estos resultados ayudan a orientar la nivelación y el seguimiento." : "El conteo indica alumnos con promedio válido.")</p>
+    @if(Model.Empate && Model.Filas.Length > 1){<p>Todos los promedios elegibles coinciden. Se muestran hasta cinco planteles sin asignar posiciones.</p>}
+    @if(Model.General.HasValue)
+    {
+        <div class="clave-general">General · @Nota(Model.General)</div>
+    }
+    <ol class="lista-medias">
+    @foreach(var p in Model.Filas)
+    {
+        var color=p.Visible>Model.General?"encima":p.Visible<Model.General?"debajo":"igual";
+        var texto=!Model.General.HasValue?"Sin referencia":color=="encima"?"Por encima del general":color=="debajo"?"Por debajo del general":"En la referencia";
+        <li>
+            <button type="button" class="fila-barra media @(Model.Empate ? "igual" : color)">
+                <span class="medalla">@(Model.Empate?"=":(Model.Inferiores?p.Inferior:p.Superior)?.ToString())</span>
+                <span class="datos-media">
+                    <span class="escuela">@p.Corto</span>
+                    <span class="carril" aria-hidden="true">
+                        <span class="relleno" style="width:@Ancho(p.Visible!.Value)"></span>
+                        @if(Model.General.HasValue){<span class="referencia" style="left:@Ancho(Model.General.Value)"></span>}
+                    </span>
+                    <small>@p.Validos alumnos @if(p.Validos<15){<span class="pocos">Pocos alumnos</span>}</small>
+                </span>
+                <strong>@Nota(p.Visible)</strong><span class="sr-only">@texto</span>
+                <partial name="_FichaBarra" model="@(new FichaBarra(p,0))"/>
+            </button>
+        </li>
+    }
+    </ol>
+</article>

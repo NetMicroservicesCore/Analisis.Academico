@@ -1,0 +1,84 @@
+@using Panorama.Domain.Bachilleratos
+@using static Analisis.Academico.Models.AnaliticaViewModel
+@model AnaliticaViewModel
+@{
+    var informe=Model.Informe!;
+    var r=informe.Resultado;
+    var elegibles=r.Planteles.Where(p=>p.Validos>=r.Minimo).ToArray();
+}
+@* La ficha se mueve al diálogo solo si hay soporte. El detalle permanece disponible sin scripts. *@
+<details class="surface panel manager-card" id="detalle-analitica">
+    <summary>Ficha de cálculo</summary>
+    <div id="contenido-ficha">
+        <h2 id="titulo-ficha">Ficha de cálculo</h2>
+        <p>@Model.Periodo · @(Model.Carrera??"Todas las carreras autorizadas")</p>
+        <dl>
+            <dt>Alumnos seleccionados</dt><dd>@r.Total</dd>
+            <dt>Con promedio válido</dt><dd>@r.Validos</dd>
+            <dt>Sin promedio válido</dt><dd>@(r.Total-r.Validos)</dd>
+            <dt>Referencia de las cuatro carreras</dt><dd>@(r.General==null?"Sin referencia":Nota(r.General))</dd>
+            <dt>Planteles con muestra suficiente</dt><dd>@r.Elegibles de @r.Planteles.Length</dd>
+            <dt>Mínimo de notas válidas</dt><dd>@r.Minimo</dd>
+            <dt>Versión de equivalencias</dt><dd>@informe.Version</dd>
+        </dl>
+        <p>El volumen incluye alumnos sin promedio. La referencia usa las notas válidas de las cuatro carreras, incluidas modalidades y procedencias sin identificar.</p>
+        <h3>Distribución de los @r.Total alumnos</h3>
+        <dl>
+            <dt>Planteles principales</dt><dd>@r.Lideres.Sum(p=>p.Total)</dd>
+            <dt>Otros bachilleratos</dt><dd>@(r.Otros?.Total??0)</dd>
+            <dt>Otras modalidades</dt><dd>@r.Modalidades.Sum(p=>p.Total)</dd>
+            <dt>Procedencia sin identificar</dt><dd>@r.Desconocida.Total</dd>
+        </dl>
+        <p>Identidad en las cuatro carreras del periodo · @informe.SinClave documentos sin matrícula, @informe.Conflictos en conflicto y @informe.Duplicados duplicados consolidados.</p>
+    </div>
+</details>
+<dialog id="ficha-analitica" aria-labelledby="titulo-ficha"><button type="button" autofocus>Cerrar</button></dialog>
+<details class="surface panel manager-card">
+    <summary>Otras modalidades (@r.Modalidades.Sum(p=>p.Total) alumnos)</summary>
+    <div class="manager-scroll" role="region" aria-label="Alumnos por modalidad" tabindex="0">
+        <table class="distribution">
+            <thead><tr><th>Modalidad</th><th>Alumnos</th><th>Válidos</th><th>Sin promedio válido</th><th>Promedio</th></tr></thead>
+            <tbody>@foreach(var m in r.Modalidades)
+            {
+                <tr><th scope="row">@m.Nombre</th><td>@m.Total</td><td>@m.Validos</td><td>@m.Faltantes</td><td>@Nota(m.Visible)</td></tr>
+            }</tbody>
+        </table>
+    </div>
+    <p>Procedencia sin identificar · @r.Desconocida.Total alumnos fuera de los rankings.</p>
+</details>
+<details class="surface panel manager-card">
+    <summary>Muestra insuficiente (@(r.Planteles.Length-r.Elegibles) planteles)</summary>
+    <p>Se requieren @r.Minimo notas válidas por plantel. Estos alumnos sí se cuentan al medir la aportación.</p>
+    <div class="manager-scroll" role="region" aria-label="Planteles sin posición de promedio" tabindex="0">
+        <table class="distribution"><thead><tr><th>Plantel</th><th>Ubicación</th><th>Alumnos</th><th>Válidos</th></tr></thead>
+            <tbody>@foreach(var p in r.Planteles.Where(p=>p.Validos<r.Minimo))
+            {
+                <tr><th scope="row">@p.Nombre</th><td>@p.Ubicacion</td><td>@p.Total</td><td>@p.Validos</td></tr>
+            }</tbody>
+        </table>
+    </div>
+</details>
+<details class="surface panel manager-card" id="cuadrantes">
+    <summary>Cantidad contra calidad</summary>
+    @if(r.General==null || r.Mediana==null)
+    {
+        <p>Se necesita una referencia general y al menos un plantel con muestra suficiente.</p>
+    }
+    else
+    {
+        <p>Promedio de ingreso por plantel · General @Nota(r.General) · Mediana de alumnos @r.Mediana.Value.ToString("0.#")</p>
+        <div class="manager-scroll" tabindex="0" role="region" aria-label="Gráfica y tabla de cuadrantes">
+            <div class="grafica-cuadrantes" hidden><canvas role="img" aria-label="Alumnos y promedio. Información completa en la tabla siguiente."></canvas></div>
+            <script type="application/json" id="puntos-analitica">@Json.Serialize(new { r.Mediana,r.General,
+                puntos=elegibles.Select(p=>new { x=p.Total,y=p.Visible,p.Corto,p.Nombre,p.Validos,p.Faltantes,etiqueta=r.Etiquetas.Contains(p.Id) }) })</script>
+            <table class="distribution"><thead><tr><th>Plantel</th><th>Alumnos</th><th>Promedio</th><th>Cuadrante</th></tr></thead>
+                <tbody>@foreach(var p in elegibles)
+                {
+                    <tr><th scope="row">@p.Nombre · @p.Ubicacion</th><td>@p.Total</td><td>@Nota(p.Visible)</td>
+                        <td>@(p.Total>=r.Mediana?"Mucho volumen":"Poco volumen"), @(p.Visible>=r.General?"buen promedio":"promedio bajo")
+                            @if(p.Total==r.Mediana || p.Visible==r.General){<span> · En la referencia</span>}</td></tr>
+                }</tbody>
+            </table>
+        </div>
+    }
+</details>

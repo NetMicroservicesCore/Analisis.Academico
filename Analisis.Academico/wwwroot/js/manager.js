@@ -4,6 +4,7 @@
     function setLoading(loading, mensaje = "Cargando promedios") {
         if (!loading) {
             manager.querySelector("#espera-estudio").hidden = true;
+            manager.querySelector("#espera-analitica").hidden = true;
             manager.querySelector("#contenido-manager").hidden = false;
         }
         manager.classList.toggle("loading", loading);
@@ -20,6 +21,14 @@
         }
     }
     manager.querySelector("#enlace-estudio")?.addEventListener("click", abrirEstudio);
+    /** Reserva los tres bloques al abrir CU-05 en la misma pestaña, incluso con Manager vacío. */
+    function abrirAnalitica(evento) {
+        if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+        manager.querySelector("#espera-analitica").hidden = false;
+        manager.querySelector("#contenido-manager").hidden = true;
+        setLoading(true, "Cargando analítica de bachilleratos");
+    }
+    manager.querySelector("#enlace-analitica")?.addEventListener("click", abrirAnalitica);
     manager.querySelector("form")?.addEventListener("submit", () => setLoading(true));
     manager.querySelector(".manager-pages")?.addEventListener("click", e => {
         if (e.target.closest("a") && !e.ctrlKey && !e.metaKey && !e.shiftKey) setLoading(true);
