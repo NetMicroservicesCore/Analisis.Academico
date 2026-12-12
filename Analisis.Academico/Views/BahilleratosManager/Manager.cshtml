@@ -1,0 +1,84 @@
+@using Panorama.Application.Bachilleratos
+@using System.Globalization
+@model Analisis.Academico.Models.ManagerViewModel
+@{
+    var perfil = Model.Seleccion ?? Model.Filas.FirstOrDefault() ?? Model.Opciones.FirstOrDefault();
+    string Valor(decimal? valor, int decimales) => valor.HasValue
+        ? Math.Round(valor.Value, decimales, MidpointRounding.AwayFromZero).ToString("F" + decimales, CultureInfo.GetCultureInfo("es-MX")) : "Sin dato";
+    Layout = "_PanoramaLayout";
+    ViewData["Title"] = "Bachilleratos · SAMMVS";
+}
+<div class="manager">
+    <section class="heading"><div><div class="eyebrow">Dirección académica</div><h1>Bachilleratos de procedencia</h1>
+        <p>Promedio general de egreso @if(Model.Periodo is not null){<span>· Periodo @Model.Periodo</span>}</p></div></section>
+    @if (Model.Error)
+    {
+        <section class="surface panel" role="alert"><h2>Consulta no disponible</h2><p>No se pudo consultar la matrícula.</p>
+            <a asp-action="Manager" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-plantel="@Model.Seleccion?.Id" asp-route-pagina="@Model.Pagina">Reintentar</a></section>
+    }
+    else
+    {
+        @if (Model.Periodos.Count > 0)
+        {
+            <form method="get" asp-action="Manager" class="surface filters">
+                <label>Periodo escolar<select name="periodo">@foreach(var periodo in Model.Periodos){<option selected="@(periodo == Model.Periodo)" value="@periodo">@periodo</option>}</select></label>
+                <label>Carrera<select name="carrera"><option value="">Las cuatro carreras</option>
+                    @foreach (var opcion in CarrerasManager.Permitidas){<option value="@opcion" selected="@(opcion == Model.Carrera)">@opcion</option>}
+                </select></label>
+                <label>Bachillerato<select name="plantel"><option value="">Todos los planteles</option>
+                    @foreach (var p in Model.Opciones){<option value="@p.Id" selected="@(p.Id == Model.Seleccion?.Id)">@p.Escuela · @p.Ubicacion</option>}
+                </select></label>
+                <button class="primary" type="submit">Aplicar filtros</button>
+            </form>
+        }
+        <p class="manager-count">@Model.Total planteles · Matrículas excluidas del cálculo: @Model.Excluidos</p>
+        <span id="manager-status" class="sr-only" role="status"></span>
+        @if (perfil != null)
+        {
+            <section aria-labelledby="perfil-plantel">
+                <h2 id="perfil-plantel">Perfil del bachillerato</h2>
+                <p>@perfil.Escuela · @perfil.Ubicacion</p>
+                <div class="manager-indicadores">
+                    @foreach (var indicador in new[] {
+                        ("Calificación máxima", Valor(perfil.Maxima, 2)), ("Calificación mínima", Valor(perfil.Minima, 2)),
+                        ("Egresados", perfil.Total.ToString()), ("Edad promedio (años)", Valor(perfil.EdadMedia, 1)),
+                        ("Hombres", perfil.Hombres.ToString()), ("Mujeres", perfil.Mujeres.ToString()) })
+                    {
+                        <article class="surface metric manager-card"><h3>@indicador.Item1</h3><strong>@indicador.Item2</strong></article>
+                    }
+                </div>
+            </section>
+        }
+        @if (Model.Filas.Count == 0)
+        {
+            <section class="surface panel"><h2>Sin promedios disponibles para este periodo</h2></section>
+        }
+        else
+        {
+            <article class="surface panel manager-card"><h2>Promedio de egreso por plantel</h2>
+                <p>Escala de 0 a 10 · De mayor a menor</p>
+                <div class="manager-scroll" tabindex="0" role="region" aria-label="Gráfica por plantel">
+                    <div class="manager-plot"><canvas id="manager-chart" aria-label="Promedios por bachillerato. Valores disponibles en la tabla." role="img"></canvas></div>
+                </div>
+            </article>
+            <article class="surface panel manager-card"><h2>Promedios por bachillerato</h2>
+                <p>Planteles @Model.Inicio–@(Model.Inicio + Model.Filas.Count - 1) de @Model.Total</p>
+                <div class="manager-scroll" tabindex="0" role="region" aria-label="Tabla de promedios">
+                    <table id="manager-table" class="distribution"><thead><tr><th scope="col">Bachillerato</th><th scope="col">Ubicación</th><th scope="col">Estudiantes con promedio</th><th scope="col">Promedio (0–10)</th></tr></thead><tbody>
+                        @foreach (var fila in Model.Filas)
+                        {
+                            var extremo = Model.Mayor == Model.Menor ? "" : fila.Media == Model.Mayor ? "alta" : fila.Media == Model.Menor ? "baja" : "";
+                            <tr data-media="@fila.Media.ToString(CultureInfo.InvariantCulture)"><th scope="row"><a asp-action="Manager" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-plantel="@fila.Id">@fila.Escuela</a></th><td>@fila.Ubicacion</td><td>@fila.Estudiantes</td><td><span class="manager-nota @extremo" title="@(extremo == "alta" ? "Mayor promedio" : extremo == "baja" ? "Menor promedio" : "Promedio")">
+                                @if(extremo.Length > 0){<span role="img" aria-label="@(extremo == "alta" ? "Mayor promedio" : "Menor promedio")" class="manager-icono @extremo"></span>}<b>@Valor(fila.MediaVisible, 2)</b></span></td></tr>
+                        }
+                    </tbody></table>
+                </div>
+                <nav aria-label="Páginas de bachilleratos" class="manager-pages">
+                    @if(Model.Pagina > 1){<a asp-action="Manager" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-plantel="@Model.Seleccion?.Id" asp-route-pagina="@(Model.Pagina - 1)">← Anterior</a>}
+                    @if(Model.Inicio + Model.Filas.Count <= Model.Total){<a rel="next" asp-action="Manager" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-plantel="@Model.Seleccion?.Id" asp-route-pagina="@(Model.Pagina + 1)">Siguiente →</a>}
+                </nav>
+            </article>
+        }
+    }
+</div>
+<script defer src="~/js/manager.js" asp-append-version="true"></script>

@@ -71,3 +71,9 @@ Repetir las pruebas con `dotnet test Analisis.Academico.sln -c Release`. Para la
 ## CU-01 · Importar matrícula desde Excel a MongoDB Atlas
 
 Implementado en la rama ux-dev. El operador recibe y valida el libro completo, revisa los resultados y confirma el guardado del lote. Consultar el [flujo MVC, mapeo, validaciones y criterios de aceptación](CU-01-carga-matricula.md). La selección institucional de los 130 alumnos queda pendiente.
+
+## CU-02 · Consultar promedios por bachillerato
+
+Dirección académica consulta el promedio de egreso por escuela de procedencia y periodo en la vista Manager. La gráfica de barras verticales y la tabla comparten orden descendente, valores y población. Véanse el [contrato del indicador y los criterios CA-02-01 a CA-02-05](CU-02-manager-bachilleratos.md).
+
+CU-02 limita sus resultados a las cuatro carreras enumeradas en la especificación. El perfil del plantel muestra seis indicadores y la tabla destaca sus extremos globales.

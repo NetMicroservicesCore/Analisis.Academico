@@ -8,8 +8,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<IFuentePanorama, FuenteDemostracion>();
 builder.Services.AddScoped<ConsultarPanorama>();
+builder.Services.AddSingleton<Panorama.Application.Bachilleratos.IConsultaBachilleratos, Panorama.Infrastructure.Bachilleratos.ConsultaBachilleratosAtlas>();
 
 builder.Services.AddSingleton(sp =>
 {
