@@ -79,9 +79,8 @@ public class RankingTests
             falla ? throw new InvalidOperationException("dato-interno") : Task.FromResult<IReadOnlyList<string>>(["2026-3"]);
         public Task<ResultadoPlanteles> ConsultarAsync(string periodo, CancellationToken ct, string? carrera = null) =>
             Task.FromResult(new ResultadoPlanteles([], 0));
-        public Task<string[]> CarrerasAsync(string periodo, CancellationToken ct) => Task.FromResult(new[] { "Programa" });
         public Task<CorteRanking> LeerAsync(string periodo, string? carrera, CancellationToken ct) =>
-            Task.FromResult(new CorteRanking(Enumerable.Range(1, 22).Select(i => G("Plantel " + i, i == 22 ? 2 : 10, 10m - i / 10m)).ToArray(), [], 0, 0, []));
+            Task.FromResult(new CorteRanking(Enumerable.Range(1, 22).Select(i => G("Plantel " + i, i == 22 ? 2 : 10, 10m - i / 10m)).ToArray(), [], [CarrerasManager.Permitidas[1]], 0, []));
         public Task<bool> AprobarAsync(string periodo, int version, string origen, string nombre, CancellationToken ct) =>
             throw new InvalidOperationException();
     }
@@ -112,13 +111,39 @@ public class RankingTests
         Assert.Contains(ruta, await client.GetStringAsync("/BahilleratosManager/Manager"));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("Planteles 21–21 de 21", html);
-        Assert.Contains("Plantel 21", html);
+        Assert.Contains("PLANTEL 21", html.Split("id=\"posiciones\"")[1].Split("</table>")[0]);
         Assert.Contains("Muestra insuficiente (1)", html);
         Assert.Contains("id=\"embudo\"", html);
         Assert.Contains("id=\"comparacion\"", html);
         Assert.Contains("id=\"mejores\"", html);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(ruta + "?carrera=Desconocida")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/BahilleratosManager/AprobarEquivalencia", null)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(1, 10, "1–10")]
+    [InlineData(2, 10, "11–20")]
+    [InlineData(99, 2, "21–22")]
+    public async Task Equivalencias_PaginaSoloDiezEnServidor_YMantieneRanking(int pagina, int cantidad, string intervalo)
+    {
+        using var host = new HostPruebas();
+        var fuente = new Fuente();
+        using var web = host.WithWebHostBuilder(b => b.ConfigureServices(s =>
+        {
+            s.AddSingleton<IConsultaBachilleratos>(fuente);
+            s.AddSingleton<IFuenteRanking>(fuente);
+        }));
+        using var client = web.CreateClient();
+        var html = await client.GetStringAsync($"/BahilleratosManager/rankin?pagina=2&paginaEquivalencias={pagina}");
+        Assert.Contains("Planteles 21–21 de 21", html);
+        var seccion = html.Split("id=\"equivalencias\"")[1];
+        Assert.Contains($"Variantes {intervalo} de 22", seccion);
+        Assert.Equal(cantidad, seccion.Split("<th scope=\"row\">").Length - 1);
+        var ficha = html.Split("<dialog")[1].Split("</dialog>")[0];
+        Assert.Equal(7, ficha.Split("<dd>").Length - 1);
+        Assert.Contains("Documentos seleccionados</dt><dd>212", ficha);
+        Assert.Contains("Escuelas con al menos cinco alumnos</dt><dd>21", ficha);
+        Assert.Contains("Diferencia</dt><dd>Sin dato", ficha);
     }
 
     [ImportacionMatriculaTests.ReplicaFact]
@@ -130,12 +155,15 @@ public class RankingTests
         try
         {
             IMongoCollection<BsonDocument> Coleccion(string nombre) => db.GetCollection<BsonDocument>(nombre);
-            await Coleccion("programas_educativos").InsertManyAsync([BsonDocument.Parse("{_id:1,programaEducativo:'A'}"),
-                BsonDocument.Parse("{_id:2,programaEducativo:'B'}")]);
+            string carrera = CarrerasManager.Permitidas[1];
+            await Coleccion("programas_educativos").InsertManyAsync([
+                new BsonDocument { { "_id", 1 }, { "programaEducativo", carrera.ToLowerInvariant() } },
+                new BsonDocument { { "_id", 2 }, { "programaEducativo", CarrerasManager.Permitidas[2] } },
+                new BsonDocument { { "_id", 3 }, { "programaEducativo", carrera + " EXTRA" } }]);
             await Coleccion("especialidades_bachillerato").InsertOneAsync(BsonDocument.Parse("{_id:1,escuela:'Norte',municipio:'Tula'}"));
             await Coleccion("alumnos").InsertManyAsync(Enumerable.Range(1, 13).Select(i => new BsonDocument
             {
-                { "_id", i }, { "matricula", i == 12 ? "11" : i.ToString() }, { "programaEducativoId", i == 12 ? 2 : i == 10 ? 3 : 1 },
+                { "_id", i }, { "matricula", i == 12 ? "11" : i == 10 ? "1" : i.ToString() }, { "programaEducativoId", i == 12 ? 2 : i == 10 ? 3 : 1 },
                 { "sexo", i == 8 ? "Otro" : i == 1 ? " mujer " : "HOMBRE" }, { "periodoEscolar", i == 13 ? "2026-2" : "2026-3" }
             }));
             BsonDocument Nota(int i, BsonValue n) => new() { { "alumnoId", i }, { "promedioGeneral", n }, { "especialidadBachilleratoId", i == 7 ? 99 : 1 } };
@@ -144,17 +172,19 @@ public class RankingTests
             var origen = new ConsultaBachilleratosAtlas(new ConfiguracionCarga { Conexion = uri, BaseDatos = db.DatabaseNamespace.DatabaseName });
             var servicio = new ConsultarRanking(origen, new FuenteRankingAtlas(origen));
             var general = await servicio.EjecutarAsync("2026-3", null, default);
-            Assert.Equal(4, general.Resultado.N);
-            Assert.Equal(1, general.SinPrograma);
+            Assert.Equal(3, general.Resultado.N);
+            Assert.Equal(new[] { carrera, CarrerasManager.Permitidas[2] }, general.Carreras);
+            await Assert.ThrowsAsync<FiltroRankingInvalidoException>(() => servicio.EjecutarAsync("2026-3", carrera + " EXTRA", default));
+            await Assert.ThrowsAsync<FiltroRankingInvalidoException>(() => servicio.EjecutarAsync("2026-3", CarrerasManager.Permitidas[0], default));
             Assert.Equal(8, general.Exclusiones.Values.Sum());
-            var filtrado = await servicio.EjecutarAsync("2026-3", "A", default);
+            var filtrado = await servicio.EjecutarAsync("2026-3", carrera, default);
             Assert.Equal(3, filtrado.Resultado.N);
             Assert.Equal(1, filtrado.Exclusiones["Matrícula repetida"]);
             Assert.Equal(9.5m, filtrado.Resultado.Mujeres);
             var id = filtrado.Resultado.Variantes.Single().Origen.Id;
-            Assert.True(await servicio.AprobarAsync("2026-3", "A", 0, id, "Uno", default));
-            Assert.True(await servicio.AprobarAsync("2026-3", "A", 0, id, "Uno", default));
-            Assert.False(await servicio.AprobarAsync("2026-3", "A", 0, id, "Dos", default));
+            Assert.True(await servicio.AprobarAsync("2026-3", carrera, 0, id, "Uno", default));
+            Assert.True(await servicio.AprobarAsync("2026-3", carrera, 0, id, "Uno", default));
+            Assert.False(await servicio.AprobarAsync("2026-3", carrera, 0, id, "Dos", default));
         }
         finally { await cliente.DropDatabaseAsync(db.DatabaseNamespace.DatabaseName); }
     }

@@ -19,33 +19,33 @@
         <div>
             <div class="eyebrow">Dirección académica</div>
             <h1>Ranking de bachilleratos</h1>
-            <p>Promedio ajustado de ingreso · @Model.Periodo · @(Model.Carrera ?? "Todas las carreras del periodo")</p>
+            <p>Promedio ajustado de ingreso · @Model.Periodo · @(Model.Carrera ?? "Carreras autorizadas")</p>
         </div>
         <a asp-action="Manager" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.CarreraManager"
            asp-route-plantel="@Model.PlantelManager">← Volver a Bachilleratos</a>
     </section>
-    @if (Model.CarreraManager == null)
-    {
-        <p class="manager-count">@(Model.Carrera == null ? "El ranking incluye todas las carreras del periodo." : "Esta carrera no está disponible en Manager.") Al volver a Bachilleratos se mostrarán las cuatro carreras de Manager.</p>
-    }
     <span id="manager-status" class="sr-only" role="status"></span>
     @if (Model.Informe is not { } informe)
     {
         <section class="surface panel" role="alert">
             <h2>Consulta no disponible</h2><p>No se pudo consultar MongoDB Atlas.</p>
             <a asp-action="rankin" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera"
-               asp-route-plantel="@Model.Plantel" asp-route-pagina="@Model.Pagina">Reintentar</a>
+               asp-route-plantel="@Model.Plantel" asp-route-pagina="@Model.Pagina" asp-route-paginaEquivalencias="@Model.PaginaEquivalencias">Reintentar</a>
         </section>
     }
     else
     {
         var r = informe.Resultado;
         var insuficientes = r.Filas.Where(f => f.N < 10).ToArray();
-        var pendientes = r.Variantes.Count(v => v.Pendiente);
+        var pendientes = Model.Pendientes;
         var excluidas = informe.Exclusiones.Values.Sum();
+        var fin = Model.InicioEquivalencias + r.Variantes.Length;
+        string? EnlaceEquivalencias(int numero) => Url.Action("rankin", "BahilleratosManager",
+            new { periodo = Model.Periodo, carrera = Model.Carrera, plantel = Model.Plantel,
+                pagina = Model.Pagina, paginaEquivalencias = numero }, null, null, "equivalencias");
         @if (pendientes > 0)
         {
-            <p class="surface panel">Resultado preliminar · <a href="#equivalencias">@pendientes variantes pendientes de revisión</a></p>
+            <p class="surface panel">Resultado preliminar · <a href="@EnlaceEquivalencias(1)">@pendientes variantes pendientes de revisión</a></p>
         }
         @if (informe.Periodos.Count > 0)
         {
@@ -60,7 +60,7 @@
                 </label>
                 <label>Carrera
                     <select name="carrera">
-                        <option value="">Todas las carreras del periodo</option>
+                        <option value="">@(informe.Carreras.Length == 4 ? "Las cuatro carreras" : "Carreras autorizadas")</option>
                         @foreach (var c in informe.Carreras)
                         {
                             <option selected="@(c == Model.Carrera)">@c</option>
@@ -83,7 +83,30 @@
         {
             <p role="status">No se encontró una correspondencia única para el plantel seleccionado.</p>
         }
-        <p class="manager-count">@Model.Elegibles.Length planteles con 10 o más alumnos · @insuficientes.Length con muestra insuficiente · @excluidas matrículas excluidas</p>
+        <div class="resumen-ranking">
+            <p class="manager-count">@Model.Elegibles.Length planteles con 10 o más alumnos · @insuficientes.Length con muestra insuficiente · @excluidas matrículas excluidas</p>
+            <button type="button" id="abrir-ficha" aria-haspopup="dialog" aria-controls="ficha">Ficha de cálculo e incidencias</button>
+        </div>
+        <dialog id="ficha" aria-labelledby="titulo-ficha">
+            <header>
+                <h2 id="titulo-ficha">Ficha de cálculo e incidencias</h2>
+                <button type="button" id="cerrar-ficha" aria-label="Cerrar ficha" autofocus>×</button>
+            </header>
+            <p>@Model.Periodo · @(Model.Carrera ?? "Carreras autorizadas")</p>
+            <dl class="ficha-conteos">
+                <div><dt>Documentos seleccionados</dt><dd>@(r.N + excluidas)</dd></div>
+                <div><dt>Alumnos válidos</dt><dd>@r.N</dd></div>
+                <div><dt>Escuelas con al menos cinco alumnos</dt><dd>@r.EscuelasEstimacion</dd></div>
+            </dl>
+            <h3>Promedios de ingreso</h3>
+            <dl class="ficha-medias">
+                <div><dt>Media global</dt><dd>@Numero(r.Media)</dd></div>
+                <div><dt>Hombres</dt><dd>@Numero(r.Hombres)</dd></div>
+                <div><dt>Mujeres</dt><dd>@Numero(r.Mujeres)</dd></div>
+                <div><dt>Diferencia</dt><dd>@Numero(r.Mujeres - r.Hombres)</dd></div>
+            </dl>
+            <p>La diferencia se calcula restando la media de hombres a la de mujeres.</p>
+        </dialog>
         @if (Model.Perfil is { } perfil)
         {
             <section id="perfil" aria-labelledby="titulo-perfil">
@@ -155,7 +178,7 @@
                         @foreach (var f in Model.Visibles)
                         {
                             <tr class="@(f.Id == Model.Plantel ? "seleccion" : "")">
-                                <th scope="row"><a asp-action="rankin" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-plantel="@f.Id" asp-fragment="perfil">@f.Escuela</a></th>
+                                <th scope="row"><a asp-action="rankin" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-plantel="@f.Id" asp-route-paginaEquivalencias="@(Model.AbrirEquivalencias ? Model.PaginaEquivalencias : null)" asp-fragment="perfil">@f.Escuela</a></th>
                                 <td>@f.Ubicacion</td><td>@f.N</td><td>@Numero(f.Bruto)</td><td><b>@Numero(f.Ajustado)</b></td><td>@Intervalo(f)</td>
                                 <td>@(f.PosicionBruta?.ToString() ?? "—")</td><td>@(f.Posicion?.ToString() ?? "—")</td>
                                 <td><span class="manager-nota @(f.Cambio > 0 ? "alta" : f.Cambio < 0 ? "baja" : "")">@Cambio(f)</span></td>
@@ -166,11 +189,11 @@
                     <nav class="manager-pages" aria-label="Páginas del ranking">
                         @if (Model.Pagina > 1)
                         {
-                            <a asp-action="rankin" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-pagina="@(Model.Pagina - 1)" asp-fragment="posiciones">← Anterior</a>
+                            <a asp-action="rankin" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-pagina="@(Model.Pagina - 1)" asp-route-paginaEquivalencias="@(Model.AbrirEquivalencias ? Model.PaginaEquivalencias : null)" asp-fragment="posiciones">← Anterior</a>
                         }
                         @if (Model.Inicio + Model.Visibles.Length < Model.Elegibles.Length)
                         {
-                            <a asp-action="rankin" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-pagina="@(Model.Pagina + 1)" asp-fragment="posiciones">Siguiente →</a>
+                            <a asp-action="rankin" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-pagina="@(Model.Pagina + 1)" asp-route-paginaEquivalencias="@(Model.AbrirEquivalencias ? Model.PaginaEquivalencias : null)" asp-fragment="posiciones">Siguiente →</a>
                         }
                     </nav>
                 </article>
@@ -185,7 +208,7 @@
                         @foreach (var f in insuficientes)
                         {
                             <tr class="@(f.Id == Model.Plantel ? "seleccion" : "")">
-                                <th scope="row"><a asp-action="rankin" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-plantel="@f.Id" asp-fragment="perfil">@f.Escuela</a></th>
+                                <th scope="row"><a asp-action="rankin" asp-route-periodo="@Model.Periodo" asp-route-carrera="@Model.Carrera" asp-route-plantel="@f.Id" asp-route-paginaEquivalencias="@(Model.AbrirEquivalencias ? Model.PaginaEquivalencias : null)" asp-fragment="perfil">@f.Escuela</a></th>
                                 <td>@f.Ubicacion</td><td>@f.N</td><td>@Numero(f.Bruto)</td>
                             </tr>
                         }
@@ -195,21 +218,23 @@
             }
         }
         <details class="surface panel manager-card">
-            <summary>Ficha de cálculo e incidencias</summary>
-            <p>Documentos seleccionados @(r.N + excluidas) · Alumnos válidos @r.N · Escuelas con al menos cinco alumnos @r.EscuelasEstimacion</p>
-            <p>Media global @Numero(r.Media) · Hombres @Numero(r.Hombres) · Mujeres @Numero(r.Mujeres) · Diferencia @Numero(r.Mujeres - r.Hombres)</p>
+            <summary>Detalle de exclusiones y varianzas</summary>
             <p>σ² @Numero(r.Sigma2, 5) · τ² estimada @Numero(r.TauOriginal, 5) · τ² aplicada @Numero(r.Tau2, 5)</p>
-            <p>Referencias de carrera ausentes o inválidas (aviso) · @informe.SinPrograma</p>
             <ul>@foreach (var item in informe.Exclusiones) { <li>@item.Key · @item.Value</li> }</ul>
         </details>
-        <details class="surface panel manager-card" id="equivalencias">
-            <summary>Equivalencias de planteles (@r.Variantes.Length) · Versión @informe.Version</summary>
+        <details class="surface panel manager-card" id="equivalencias" open="@Model.AbrirEquivalencias">
+            <summary>Equivalencias de planteles (@Model.TotalEquivalencias) · Versión @informe.Version</summary>
+            @if (Model.TotalEquivalencias > 0)
+            {
+                <p>Variantes @(Model.InicioEquivalencias + 1)–@fin de @Model.TotalEquivalencias</p>
+            }
             @if (Model.Revision && r.Variantes.Length > 0)
             {
-                <p>Usa el mismo nombre definitivo para unir variantes de una localidad o nombres distintos para separarlas. La aprobación aplica a todas las carreras de este periodo.</p>
+                <p>Usa el mismo nombre definitivo para unir variantes de una localidad o nombres distintos para separarlas. La aprobación aplica a las carreras autorizadas del periodo.</p>
                 <form method="post" asp-action="AprobarEquivalencia" class="filters">
                     <input type="hidden" name="periodo" value="@Model.Periodo" />
                     <input type="hidden" name="carrera" value="@Model.Carrera" />
+                    <input type="hidden" name="paginaEquivalencias" value="@Model.PaginaEquivalencias" />
                     <input type="hidden" name="version" value="@informe.Version" />
                     <label>Variante<select name="origen" required>
                         @foreach (var v in r.Variantes)
@@ -231,6 +256,20 @@
                 }
                 </tbody></table>
             </div>
+            @if (Model.TotalEquivalencias > RankinViewModel.TamanoEquivalencias)
+            {
+                <nav class="manager-pages" aria-label="Páginas de equivalencias">
+                    @if (Model.PaginaEquivalencias > 1)
+                    {
+                        <a rel="prev" href="@EnlaceEquivalencias(Model.PaginaEquivalencias - 1)">← Anterior</a>
+                    }
+                    <span>Página @Model.PaginaEquivalencias</span>
+                    @if (fin < Model.TotalEquivalencias)
+                    {
+                        <a rel="next" href="@EnlaceEquivalencias(Model.PaginaEquivalencias + 1)">Siguiente →</a>
+                    }
+                </nav>
+            }
         </details>
     }
 </div>

@@ -13,12 +13,13 @@ public class BahilleratosManagerController(IConsultaBachilleratos consulta, IMem
     private string? ClaveRevision => configuracion["Ranking:ClaveRevision"] is { Length: >= 24 } clave ? clave : null;
 
     [HttpGet]
-    public async Task<IActionResult> rankin(string? periodo, string? carrera, string? plantel, int pagina = 1, CancellationToken ct = default)
+    public async Task<IActionResult> rankin(string? periodo, string? carrera, string? plantel, int pagina = 1,
+        int? paginaEquivalencias = null, CancellationToken ct = default)
     {
         try
         {
             var informe = await ranking.EjecutarAsync(periodo, carrera, ct);
-            return View("rankin", new RankinViewModel(informe, plantel, pagina, ClaveRevision != null));
+            return View("rankin", new RankinViewModel(informe, plantel, pagina, ClaveRevision != null, paginaEquivalencias));
         }
         catch (FiltroRankingInvalidoException)
         {
@@ -28,13 +29,14 @@ public class BahilleratosManagerController(IConsultaBachilleratos consulta, IMem
         {
             logger.LogWarning("Ranking no disponible ({Tipo})", ex.GetType().Name);
             Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
-            return View("rankin", new RankinViewModel(periodo, carrera, plantel, pagina));
+            return View("rankin", new RankinViewModel(periodo, carrera, plantel, pagina, paginaEquivalencias));
         }
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AprobarEquivalencia([FromForm] string periodo, [FromForm] string? carrera,
-        [FromForm] int version, [FromForm] string origen, [FromForm] string nombre, [FromForm] string clave, CancellationToken ct)
+        [FromForm] int version, [FromForm] string origen, [FromForm] string nombre, [FromForm] string clave,
+        [FromForm] int? paginaEquivalencias, CancellationToken ct)
     {
         if (ClaveRevision is not string secreto || string.IsNullOrEmpty(clave) ||
             !CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(clave)),
@@ -46,7 +48,8 @@ public class BahilleratosManagerController(IConsultaBachilleratos consulta, IMem
         {
             if (!await ranking.AprobarAsync(periodo, carrera, version, origen, nombre, ct))
                 return Conflict("La revisión cambió. Actualiza el ranking antes de confirmar.");
-            return RedirectToAction(nameof(rankin), new { periodo, carrera, plantel = origen });
+            return RedirectToAction(nameof(rankin), "BahilleratosManager",
+                new { periodo, carrera, plantel = origen, paginaEquivalencias }, "equivalencias");
         }
         catch (FiltroRankingInvalidoException)
         {

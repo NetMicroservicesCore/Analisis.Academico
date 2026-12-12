@@ -1,5 +1,12 @@
 (() => {
     const root = document.querySelector(".ranking");
+    const ficha = root.querySelector("#ficha");
+    if (ficha) {
+        const abrir = root.querySelector("#abrir-ficha");
+        abrir.addEventListener("click", () => ficha.showModal());
+        root.querySelector("#cerrar-ficha").addEventListener("click", () => ficha.close());
+        ficha.addEventListener("close", () => abrir.focus());
+    }
     const form = root.querySelector("form[method=get]");
     if (form) {
         const { periodo, carrera, plantel } = form.elements;

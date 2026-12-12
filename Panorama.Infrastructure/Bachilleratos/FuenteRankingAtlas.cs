@@ -10,27 +10,31 @@ public class FuenteRankingAtlas(ConsultaBachilleratosAtlas consulta) : IFuenteRa
     private IMongoCollection<BsonDocument> Alumnos => consulta.Base.GetCollection<BsonDocument>("alumnos");
     private IMongoCollection<BsonDocument> Revisiones => consulta.Base.GetCollection<BsonDocument>("equivalencias_ranking");
 
-    public async Task<string[]> CarrerasAsync(string periodo, CancellationToken ct)
+    // Resolver los identificadores BSON desde el catálogo en cada consulta.
+    private async Task<Dictionary<string, BsonArray>> CatalogoAsync(CancellationToken ct)
     {
-        BsonDocument[] etapas = [
-            new("$match", new BsonDocument("periodoEscolar", periodo)),
-            BsonDocument.Parse("{ $group: { _id:'$programaEducativoId' } }"),
-            BsonDocument.Parse("{ $lookup: { from:'programas_educativos', localField:'_id', foreignField:'_id', as:'programa' } }"),
-            BsonDocument.Parse("{ $unwind:'$programa' }"),
-            BsonDocument.Parse("{ $group: { _id:'$programa.programaEducativo' } }")
-        ];
-        var filas = await Alumnos.Aggregate<BsonDocument>(etapas).ToListAsync(ct);
-        return filas.Where(f => f["_id"].IsString).Select(f => f["_id"].AsString)
-            .Where(s => !string.IsNullOrWhiteSpace(s)).Order().ToArray();
+        var catalogo = consulta.Base.GetCollection<BsonDocument>("programas_educativos");
+        var filtro = Builders<BsonDocument>.Filter.In("programaEducativo", CarrerasManager.Permitidas);
+        var opciones = new FindOptions { Collation = new Collation("es", strength: CollationStrength.Secondary) };
+        var documentos = await catalogo.Find(filtro, opciones)
+            .Project(Builders<BsonDocument>.Projection.Include("programaEducativo")).ToListAsync(ct);
+        return documentos.Where(d => d["programaEducativo"].IsString)
+            .GroupBy(d => d["programaEducativo"].AsString.ToUpperInvariant())
+            .Where(g => CarrerasManager.Permitidas.Contains(g.Key))
+            .ToDictionary(g => g.Key, g => new BsonArray(g.Select(d => d["_id"])));
     }
 
-    // Las etapas constantes no interpolan filtros recibidos por HTTP.
-    internal static BsonDocument[] Etapas(string periodo, string? carrera)
+    private static BsonDocument[] Etapas(string periodo, BsonArray permitidos, BsonArray? seleccion)
     {
-        List<BsonDocument> etapas = [new("$match", new BsonDocument("periodoEscolar", periodo))];
+        // Las carreras ajenas al alcance tampoco intervienen en los duplicados.
+        List<BsonDocument> etapas = [new("$match", new BsonDocument
+        {
+            { "periodoEscolar", periodo },
+            { "programaEducativoId", new BsonDocument("$in", permitidos) }
+        })];
         void Agregar(string json) => etapas.Add(BsonDocument.Parse(json));
 
-        // Contar repeticiones en el periodo completo, antes de restringir la carrera.
+        // Contar repeticiones entre los programas permitidos, antes de restringir la carrera.
         Agregar("""
             { $group: {
                 _id: { $trim: { input: { $convert: { input:'$matricula', to:'string', onError:'', onNull:'' } } } },
@@ -39,13 +43,12 @@ public class FuenteRankingAtlas(ConsultaBachilleratosAtlas consulta) : IFuenteRa
             } }
             """);
         Agregar("{ $unwind:'$alumnos' }");
-        Agregar("{ $lookup: { from:'programas_educativos', localField:'alumnos.programa', foreignField:'_id', as:'programas' } }");
-        if (carrera != null)
-            etapas.Add(new("$match", new BsonDocument("programas.programaEducativo", carrera)));
+        if (seleccion != null)
+            etapas.Add(new("$match", new BsonDocument("alumnos.programa", new BsonDocument("$in", seleccion))));
         Agregar("{ $lookup: { from:'datos_bachillerato', localField:'alumnos.id', foreignField:'alumnoId', as:'datos' } }");
         Agregar("""
             { $project: {
-                cantidad:1, sinPrograma:{ $eq:[{ $size:'$programas' },0] },
+                cantidad:1,
                 sexo:{ $toUpper:{ $trim:{ input:{ $cond:[{ $eq:[{ $type:'$alumnos.sexo' },'string'] },'$alumnos.sexo',''] } } } },
                 antecedentes:{ $size:'$datos' }, dato:{ $first:'$datos' }
             } }
@@ -84,7 +87,7 @@ public class FuenteRankingAtlas(ConsultaBachilleratosAtlas consulta) : IFuenteRa
                 _id:{ motivo:'$motivo', variante:{ $cond:[{ $eq:['$motivo',''] },
                     { sexo:'$sexo', escuela:'$plantel.escuela', municipio:'$plantel.municipio',
                       estado:'$plantel.estado', pais:'$plantel.pais' }, null] } },
-                n:{ $sum:1 }, sinPrograma:{ $sum:{ $cond:['$sinPrograma',1,0] } },
+                n:{ $sum:1 },
                 suma:{ $sum:{ $cond:[{ $eq:['$motivo',''] },'$nota',0] } },
                 cuadrados:{ $sum:{ $cond:[{ $eq:['$motivo',''] },{ $multiply:['$nota','$nota'] },0] } }
             } }
@@ -94,18 +97,21 @@ public class FuenteRankingAtlas(ConsultaBachilleratosAtlas consulta) : IFuenteRa
 
     public async Task<CorteRanking> LeerAsync(string periodo, string? carrera, CancellationToken ct)
     {
+        var catalogo = await CatalogoAsync(ct);
+        BsonArray? seleccion = null;
+        if (carrera != null && !catalogo.TryGetValue(carrera, out seleccion))
+            throw new FiltroRankingInvalidoException();
+        var permitidos = new BsonArray(catalogo.Values.SelectMany(ids => ids));
         var revision = await Revisiones.Find(new BsonDocument("_id", periodo)).FirstOrDefaultAsync(ct);
         var decisiones = revision?["decisiones"].AsBsonDocument.Elements.ToDictionary(e => e.Name, e => e.Value.AsString) ?? [];
-        var filas = await Alumnos.Aggregate<BsonDocument>(Etapas(periodo, carrera), new AggregateOptions { AllowDiskUse = true })
+        var filas = await Alumnos.Aggregate<BsonDocument>(Etapas(periodo, permitidos, seleccion), new AggregateOptions { AllowDiskUse = true })
             .ToListAsync(ct);
         Dictionary<string, int> exclusiones = [];
         List<Grupo> grupos = [];
-        int sinPrograma = 0;
         foreach (var fila in filas)
         {
             var clave = fila["_id"].AsBsonDocument;
             int n = fila["n"].ToInt32();
-            sinPrograma += fila["sinPrograma"].ToInt32();
             string motivo = clave["motivo"].AsString;
             if (motivo == "")
             {
@@ -122,7 +128,7 @@ public class FuenteRankingAtlas(ConsultaBachilleratosAtlas consulta) : IFuenteRa
             }
             exclusiones[motivo] = exclusiones.GetValueOrDefault(motivo) + n;
         }
-        return new(grupos.ToArray(), exclusiones, sinPrograma, revision?["version"].ToInt32() ?? 0, decisiones);
+        return new(grupos.ToArray(), exclusiones, catalogo.Keys.Order().ToArray(), revision?["version"].ToInt32() ?? 0, decisiones);
     }
 
     public async Task<bool> AprobarAsync(string periodo, int version, string origen, string nombre, CancellationToken ct)

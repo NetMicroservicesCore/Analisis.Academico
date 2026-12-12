@@ -12,3 +12,32 @@
 .ranking .filters label { overflow-wrap:anywhere; }
 .ranking .manager-scroll:focus-visible, .ranking summary:focus-visible { outline:2px solid var(--accent); }
 .ranking [id] { scroll-margin-top:5rem; }
+.ranking .resumen-ranking, .ranking #ficha header { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; }
+.ranking .resumen-ranking { margin-block:.85rem; }
+.ranking #abrir-ficha, .ranking #cerrar-ficha {
+    border:1px solid var(--line); border-radius:9px; padding:.65rem .9rem;
+    background:var(--soft); color:var(--accent); cursor:pointer; font-weight:600;
+}
+.ranking #abrir-ficha:hover, .ranking #cerrar-ficha:hover { border-color:currentColor; }
+.ranking #ficha {
+    width:min(720px, 92vw); max-height:90dvh; overflow:auto; padding:clamp(1rem,3vw,1.75rem);
+    margin:auto; background:var(--surface); color:var(--ink); border:1px solid var(--line);
+    border-radius:18px; box-shadow:0 20px 70px #09133944;
+}
+.ranking #ficha::backdrop { background:rgb(8 15 34 / 58%); }
+.ranking #cerrar-ficha { font-size:1.45rem; line-height:1; padding:.5rem .75rem; }
+.ranking #ficha h2 { flex:1; margin:0; font-size:1.25rem; }
+.ranking #ficha h3 { font-size:1rem; margin:1.3rem 0 .75rem; }
+.ranking #ficha p, .ranking #ficha dt { color:var(--muted); font-size:.88rem; line-height:1.4; }
+.ranking #ficha dl { display:grid; gap:.65rem; margin:1rem 0; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.ranking #ficha dl.ficha-medias { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.ranking #ficha dl div { display:flex; flex-direction:column; justify-content:space-between; padding:.9rem; border:1px solid var(--line); border-radius:12px; }
+.ranking #ficha dd { font-weight:700; font-size:1.45rem; margin:.55rem 0 0; font-variant-numeric:tabular-nums; }
+.ranking #ficha dl div:first-child { color:var(--accent); background:var(--soft); }
+@media(max-width:640px) {
+    .ranking #ficha dl { grid-template-columns:1fr; }
+    .ranking #ficha dl.ficha-medias { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .ranking #ficha .ficha-conteos div { flex-direction:row; gap:1rem; align-items:center; }
+    .ranking #ficha .ficha-conteos dd { margin:0; }
+    .ranking #equivalencias .manager-pages { gap:.6rem; flex-wrap:wrap; }
+}
