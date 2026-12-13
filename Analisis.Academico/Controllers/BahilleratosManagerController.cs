@@ -55,10 +55,12 @@ public partial class BahilleratosManagerController(IConsultaBachilleratos consul
         }
         catch (FiltroRankingInvalidoException)
         {
+            //en caso de ocurrir una    excepción de filtro inválido, retornamos un mensaje de error en la petición
             return BadRequest("Periodo o carrera fuera del catálogo de Ranking.");
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
         {
+            ///se registra la excepción y se retorna un código de estado 503 indicando que el servicio no está disponible
             logger.LogWarning("Ranking no disponible ({Tipo})", ex.GetType().Name);
             Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
             return View("rankin", new RankinViewModel(periodo, carrera, plantel, pagina, paginaEquivalencias));
@@ -84,6 +86,7 @@ public partial class BahilleratosManagerController(IConsultaBachilleratos consul
         }
         catch (FiltroRankingInvalidoException)
         {
+            //en caso de ocurrir una excepción de filtro inválido, retornamos un mensaje de error en la petición
             return BadRequest("Equivalencia o filtro inválido.");
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
