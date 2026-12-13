@@ -1,0 +1,36 @@
+@using Panorama.Domain.Seguridad
+@model ListaUsuarios
+@{
+    Layout="_PanoramaLayout";
+    ViewData["Title"]="Administrar usuarios";
+    bool solicitudes=Model.Estado==EstadoCuenta.Pendiente;
+}
+<section class="manager">
+    <div class="heading"><h1>Administrar usuarios</h1>
+        <a asp-action="Pendientes" asp-route-estado="@(solicitudes?"Activa":"Pendiente")">@(solicitudes?"Ver cuentas activas":"Ver solicitudes")</a>
+    </div>
+    <h2>@(solicitudes?"Solicitudes pendientes":"Cuentas activas")</h2>
+    @if(Model.Filas.Length==0){<p>No hay cuentas en esta página.</p>}
+    @foreach(var fila in Model.Filas.Take(10))
+    {
+        <article class="surface panel manager-card">
+            <h3>@fila.Usuario</h3>
+            <p>@fila.Correo · @(fila.Verificado.HasValue?"Correo verificado":"Sin verificar") · @fila.Rol</p>
+            @if(fila.Verificado.HasValue)
+            {
+                <form method="post" class="filters" asp-action="@(solicitudes?"Aprobar":"Suspender")">
+                    <input name="id" value="@fila.Id" type="hidden" />
+                    <input name="version" value="@fila.Version" type="hidden" />
+                    @if(solicitudes){<label>Rol<select name="rol" asp-items="Html.GetEnumSelectList<Rol>()"></select></label>}
+                    <label><input type="checkbox" name="confirmar" value="true" required /> Confirmo esta operación</label>
+                    <button class="primary" type="submit">@(solicitudes?"Aprobar":"Suspender")</button>
+                </form>
+            }
+        </article>
+    }
+    <nav class="manager-pages">
+        @if(Model.Pagina>1){<a asp-action="Pendientes" asp-route-pagina="@(Model.Pagina-1)" asp-route-estado="@Model.Estado">Anterior</a>}
+        <span>Página @Model.Pagina</span>
+        @if(Model.Filas.Length>10){<a asp-action="Pendientes" asp-route-pagina="@(Model.Pagina+1)" asp-route-estado="@Model.Estado">Siguiente</a>}
+    </nav>
+</section>

@@ -37,7 +37,10 @@ public partial class BahilleratosManagerController(IConsultaBachilleratos consul
         }
     }
 
-    private string? ClaveRevision => configuracion["Ranking:ClaveRevision"] is { Length: >= 24 } clave ? clave : null;
+    /// <summary>Oculta controles de escritura a perfiles de lectura cuando la protección académica está activa.</summary>
+    private string? ClaveRevision => (!configuracion.GetValue<bool>("Seguridad:ExigirAcceso") ||
+        User.IsInRole("Administrador") || User.IsInRole("Revisor")) &&
+        configuracion["Ranking:ClaveRevision"] is { Length: >= 24 } clave ? clave : null;
 
     /// <summary>Valida la clave de revisión de CU-03 y CU-05 sin registrar su valor. Sin configuración no se permiten cambios.</summary>
     private bool PuedeRevisar(string? clave) => ClaveRevision is string secreto && !string.IsNullOrEmpty(clave) &&

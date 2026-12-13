@@ -1,0 +1,60 @@
+/* Cabecera compartida. La identidad se mantiene separada del selector de tema. */
+.cabecera-cuenta { gap:12px }
+.cabecera-cuenta>span:first-child { margin-right:auto }
+.cabecera-cuenta #tema { margin-left:0 }
+.cabecera-cuenta a,.cabecera-cuenta form button,.cuenta a,.cuenta summary { color:var(--accent); font-weight:600; cursor:pointer }
+.cabecera-cuenta form button { padding:6px; background:none; border:0 }
+.cabecera-cuenta strong { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:20vw }
+.avatar { display:grid; place-items:center; flex:none; width:32px; aspect-ratio:1; border-radius:50%; background:var(--soft); color:var(--accent); position:relative; overflow:hidden; font-weight:700 }
+.avatar img { position:absolute; width:100%; height:100%; object-fit:cover }
+.acceso .topline { margin:0; min-height:68px }
+.acceso .brand { display:flex; align-items:center; text-decoration:none; color:var(--ink); font-size:18px; gap:10px }
+.acceso .brand small { color:var(--muted); font-size:13px }
+.cuenta { width:min(460px,92%); margin:clamp(22px,6vh,76px) auto; padding:0 0 30px; font-size:14px }
+.cuenta:has(.registro) { width:min(820px,92%); margin-top:28px }
+.tarjeta-cuenta { padding:clamp(20px,4vw,34px); display:grid; gap:16px; position:relative; box-shadow:0 12px 35px #17213909 }
+.tarjeta-cuenta h1 { font-size:28px; margin:0 }
+.cuenta .ayuda,.cuenta small,.pie-cuenta { color:var(--muted); font-size:13px }
+.cuenta .aviso { padding:12px 14px; background:var(--soft); border-left:3px solid var(--accent); border-radius:6px }
+.form-cuenta,.campo,.form-cuenta fieldset { display:grid; gap:14px; min-width:0; align-content:start }
+.campo { gap:5px }
+.form-cuenta input { width:100%; min-width:0; padding:10px 12px; font:inherit; color:var(--ink); border-radius:8px; border:1px solid var(--line); background:var(--surface) }
+.form-cuenta input[type=file] { padding:5px; border:0 }
+.form-cuenta input::file-selector-button { padding:8px; border:1px solid var(--line); background:var(--soft); border-radius:6px; color:var(--accent); cursor:pointer }
+.form-cuenta legend { font-size:17px; font-weight:650; margin-bottom:14px }
+.form-cuenta fieldset { margin:0; padding:0; border:0; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 18px }
+.form-cuenta fieldset small { grid-column:1/-1 }
+.form-cuenta fieldset+fieldset { margin-top:8px }
+.cuenta button:not(.primary) { border:0; color:var(--accent); font-weight:600; background:transparent }
+.form-cuenta .primary { min-height:44px; background:#4155ca; color:white; border-radius:8px; margin-top:4px }
+.cuenta :focus-visible,.cabecera-cuenta :focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+.secreto { position:relative }
+.secreto input { padding-right:78px }
+.secreto button { position:absolute; right:5px; top:0; bottom:0; font-size:12px }
+.foto-alta { display:flex; gap:16px; align-items:center; padding:12px; border-radius:10px; border:1px dashed var(--line); margin-bottom:6px }
+.foto-alta .avatar { width:72px; font-size:22px }
+.foto-alta .campo { flex:1 }
+.pie-cuenta { text-align:center; border-top:1px solid var(--line); padding-top:14px }
+.cuenta .volver { display:inline-block; margin:18px 0 }
+.cuenta details[open] summary { margin-bottom:12px }
+.cuenta .validation-summary-valid,.cuenta .field-validation-valid { display:none }
+.cuenta .validation-summary-errors,.cuenta .field-validation-error { color:#ac273a; font-size:13px }
+[data-theme=dark] .cuenta :is(.field-validation-error,.validation-summary-errors) { color:#ffacb7 }
+.cuenta .input-validation-error { border-color:#cb6877 }
+.cuenta ul { margin:0; padding-left:18px }
+/* Reservar el alto real durante carga y envío sin crear controles de foco duplicados. */
+.estado-cuenta { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+:is(.initial-loading,.enviando) .tarjeta-cuenta>*:not(.esqueleto-cuenta) { visibility:hidden }
+:is(.initial-loading,.enviando) .tarjeta-cuenta .esqueleto-cuenta { display:block; position:absolute; inset:26px; border-radius:8px; background:linear-gradient(100deg,var(--soft) 15%,var(--line) 40%,var(--soft) 70%); background-size:200%; animation:pulse 1.2s infinite; mask:repeating-linear-gradient(black 0 32px,transparent 32px 56px) }
+@media(prefers-reduced-motion:reduce){.tarjeta-cuenta .esqueleto-cuenta {animation:none!important}}
+@media(max-width:720px){
+    .cabecera-cuenta>span:first-child {display:none}
+    .cabecera-cuenta {justify-content:flex-end;gap:8px}
+    .cabecera-cuenta a {margin-right:auto}
+    .cabecera-cuenta strong {max-width:17vw}
+    .form-cuenta fieldset {grid-template-columns:minmax(0,1fr)}
+    .foto-alta {flex-wrap:wrap;gap:8px}
+    .foto-alta .campo {flex-basis:100%}
+    .cuenta,.cuenta:has(.registro) {margin-top:16px}
+    .tarjeta-cuenta {grid-template-columns:minmax(0,1fr)}
+}

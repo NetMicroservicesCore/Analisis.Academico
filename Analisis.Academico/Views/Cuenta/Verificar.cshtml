@@ -1,0 +1,13 @@
+@{ ViewData["Title"]="Verificar correo"; }
+@if(ViewData["Token"] is string token)
+{
+    <p>Confirma tu dirección para enviar la solicitud a revisión.</p>
+    <form asp-action="Verificar" asp-controller="Cuenta" method="post" class="form-cuenta">
+        <input type="hidden" name="token" value="@token" />
+        <button type="submit" class="primary">Confirmar mi correo</button>
+    </form>
+}
+else
+{
+    <a asp-action="SolicitudRecibida">Solicitar otro enlace</a>
+}

@@ -1,0 +1,177 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "additionalProperties": false,
+    "required": [
+      "_id",
+      "esquema",
+      "usuario",
+      "usuarioNormalizado",
+      "correo",
+      "correoNormalizado",
+      "correoVerificadoUtc",
+      "nombres",
+      "primerApellido",
+      "segundoApellido",
+      "foto",
+      "passwordHash",
+      "estado",
+      "rol",
+      "fallosConsecutivos",
+      "bloqueadaHastaUtc",
+      "creadaUtc",
+      "actualizadaUtc",
+      "ultimoAccesoUtc",
+      "version",
+      "versionSeguridad"
+    ],
+    "properties": {
+      "_id": {
+        "bsonType": "objectId"
+      },
+      "esquema": {
+        "bsonType": "int",
+        "enum": [
+          1
+        ]
+      },
+      "usuario": {
+        "bsonType": "string",
+        "minLength": 4,
+        "maxLength": 32,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+      },
+      "usuarioNormalizado": {
+        "bsonType": "string",
+        "minLength": 4,
+        "maxLength": 32,
+        "pattern": "^[A-Z0-9][A-Z0-9._-]*$"
+      },
+      "correo": {
+        "bsonType": "string",
+        "minLength": 1,
+        "maxLength": 254
+      },
+      "correoNormalizado": {
+        "bsonType": "string",
+        "minLength": 1,
+        "maxLength": 254
+      },
+      "correoVerificadoUtc": {
+        "bsonType": [
+          "date",
+          "null"
+        ]
+      },
+      "nombres": {
+        "bsonType": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "primerApellido": {
+        "bsonType": "string",
+        "minLength": 1,
+        "maxLength": 80
+      },
+      "segundoApellido": {
+        "bsonType": [
+          "string",
+          "null"
+        ],
+        "minLength": 1,
+        "maxLength": 80
+      },
+      "foto": {
+        "bsonType": [
+          "binData",
+          "null"
+        ]
+      },
+      "passwordHash": {
+        "bsonType": "string",
+        "minLength": 64,
+        "maxLength": 512
+      },
+      "estado": {
+        "bsonType": "string",
+        "enum": [
+          "Pendiente",
+          "Activa",
+          "Suspendida"
+        ]
+      },
+      "rol": {
+        "bsonType": "string",
+        "enum": [
+          "Consulta",
+          "Operador",
+          "Revisor",
+          "Administrador"
+        ]
+      },
+      "fallosConsecutivos": {
+        "bsonType": "int",
+        "minimum": 0,
+        "maximum": 5
+      },
+      "bloqueadaHastaUtc": {
+        "bsonType": [
+          "date",
+          "null"
+        ]
+      },
+      "creadaUtc": {
+        "bsonType": "date"
+      },
+      "actualizadaUtc": {
+        "bsonType": "date"
+      },
+      "ultimoAccesoUtc": {
+        "bsonType": [
+          "date",
+          "null"
+        ]
+      },
+      "version": {
+        "bsonType": "long",
+        "minimum": 0
+      },
+      "versionSeguridad": {
+        "bsonType": "long",
+        "minimum": 0
+      }
+    }
+  },
+  "$and": [
+    {
+      "$or": [
+        {
+          "fallosConsecutivos": {
+            "$lt": 5
+          },
+          "bloqueadaHastaUtc": null
+        },
+        {
+          "fallosConsecutivos": 5,
+          "bloqueadaHastaUtc": {
+            "$type": "date"
+          }
+        }
+      ]
+    },
+    {
+      "$or": [
+        {
+          "estado": {
+            "$ne": "Activa"
+          }
+        },
+        {
+          "correoVerificadoUtc": {
+            "$type": "date"
+          }
+        }
+      ]
+    }
+  ]
+}

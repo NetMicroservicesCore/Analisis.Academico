@@ -1,4 +1,5 @@
 using Analisis.Academico.Services;
+using Analisis.Academico.Extensions;
 using Panorama.Application.Matricula;
 using Panorama.Infrastructure.Matricula;
 using Panorama.Application;
@@ -10,8 +11,16 @@ using Panorama.Infrastructure.Estudio;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// El proceso de despliegue termina antes de exponer rutas HTTP.
+if (args.Contains("--seguridad-migrar"))
+{
+    await Analisis.Academico.Extensions.DespliegueSeguridad.MigrarAsync(builder.Configuration);
+    return;
+}
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSeguridadAcademica(builder.Configuration);
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<IFuentePanorama, FuenteDemostracion>();
 builder.Services.AddScoped<ConsultarPanorama>();
@@ -44,6 +53,12 @@ builder.Services.AddSingleton<IImportadorMatricula, ImportadorMatricula>();
 builder.Services.AddSingleton<AlmacenCarga>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<AlmacenCarga>());
 var app = builder.Build();
+// Operación de TI sin endpoint web ni credenciales predeterminadas.
+if (args.Contains("--primer-administrador"))
+{
+    await DespliegueSeguridad.AdministradorAsync(app.Services);
+    return;
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -55,9 +70,10 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseSeguridadAcademica();
 
 
-app.MapStaticAssets();
+app.MapStaticAssets().AllowAnonymous();
 
 app.MapControllerRoute(
     name: "default",

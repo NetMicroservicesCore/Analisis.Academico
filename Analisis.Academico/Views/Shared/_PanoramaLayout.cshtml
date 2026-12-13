@@ -1,3 +1,4 @@
+@inject Analisis.Academico.Services.OpcionesSeguridad Seguridad
 <!doctype html>
 <html lang="es">
 <head>
@@ -15,6 +16,8 @@
     <script src="~/js/panorama.js" asp-append-version="true" defer></script>
     <environment include="Development"><link rel="stylesheet" href="~/css/main-css.css" asp-append-version="true" /></environment>
     <environment exclude="Development"><link rel="stylesheet" href="~/css/main-css.min.css" asp-append-version="true" /></environment>
+    <link rel="stylesheet" href="~/css/cuenta.css" asp-append-version="true" />
+    <script src="~/js/cuenta.js" asp-append-version="true" defer></script>
 </head>
 <body>
 <a class="skip" href="#principal">Saltar al contenido</a>
@@ -31,9 +34,27 @@
         }
         <a asp-controller="BahilleratosManager" asp-action="Manager"
            aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "BahilleratosManager" ? "location" : null)">Bachilleratos</a>
-        <a asp-controller="Matricula" asp-action="Index">Importar matrícula</a>
+        @if(!Seguridad.ExigirAcceso || User.IsInRole("Administrador") || User.IsInRole("Operador"))
+        {
+            <a asp-controller="Matricula" asp-action="Index">Importar matrícula</a>
+        }
+        @if(User.IsInRole("Administrador")){<a asp-controller="Usuarios" asp-action="Pendientes">Usuarios</a>}
     </nav>
 </aside>
-<header class="topline"><span>Sistema Analítico del Modelo Mixto Virtual Síncrona</span><button id="tema" type="button" aria-label="Cambiar tema">◐ &nbsp; Tema</button></header>
+<header class="topline cabecera-cuenta">
+    <span>Sistema Analítico del Modelo Mixto Virtual Síncrona</span>
+    @if(User.Identity?.IsAuthenticated==true)
+    {
+        var nombre = User.Identity.Name ?? "";
+        <span class="avatar">@nombre[..Math.Min(2,nombre.Length)].ToUpperInvariant()<img asp-append-version="false" src="@Url.Action("Foto","Cuenta")" alt="" hidden /></span>
+        <strong>@nombre</strong>
+        <form method="post" asp-action="Salir" asp-controller="Cuenta"><button type="submit">Cerrar sesión</button></form>
+    }
+    else
+    {
+        <a asp-action="Login" asp-controller="Cuenta">Iniciar sesión</a>
+    }
+    <button id="tema" type="button" aria-label="Cambiar tema">◐ &nbsp; Tema</button>
+</header>
 <main class="shell" id="principal">@RenderBody()</main>
 </body></html>

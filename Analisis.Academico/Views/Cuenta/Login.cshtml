@@ -1,0 +1,21 @@
+@model LoginForm
+@inject Analisis.Academico.Services.OpcionesSeguridad Opciones
+@{ ViewData["Title"]="Iniciar sesión"; }
+@if(!Opciones.Disponible){<p class="aviso">Acceso en preparación. Puedes consultar Panorama sin iniciar sesión.</p>}
+<form method="post" asp-action="Login" class="form-cuenta">
+    <input type="hidden" name="returnUrl" value="@ViewData["Retorno"]" />
+    <div asp-validation-summary="All" role="alert" tabindex="-1"></div>
+    <div class="campo">
+    <label asp-for="Usuario"></label>
+    <input asp-for="Usuario" type="text" autocomplete="username" aria-describedby="error-Usuario" required maxlength="32" minlength="4" autocapitalize="none" />
+    <span id="error-Usuario" asp-validation-for="Usuario"></span>
+</div>
+    <div class="campo">
+    <label asp-for="Clave"></label>
+    <div class="secreto"><input asp-for="Clave" type="password" autocomplete="current-password" aria-describedby="error-Clave" required /><button type="button" data-mostrar="Clave" aria-controls="Clave" aria-pressed="false" hidden>Mostrar</button></div>
+    <span id="error-Clave" asp-validation-for="Clave"></span>
+</div>
+    <p class="ayuda">Después de 5 intentos fallidos, la cuenta se bloquea durante 10 minutos.</p>
+    <button type="submit" class="primary">Iniciar sesión</button>
+</form>
+<p class="pie-cuenta">¿Aún no tienes cuenta? <a asp-action="Registro">Crear cuenta</a></p>

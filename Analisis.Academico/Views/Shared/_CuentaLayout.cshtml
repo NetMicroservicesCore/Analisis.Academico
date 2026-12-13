@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>@ViewData["Title"] · SAMMVS</title>
+    <link rel="icon" href="~/img/cardenal.png" />
+    <link rel="stylesheet" href="~/css/main-css.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/cuenta.css" asp-append-version="true" />
+    <script>document.documentElement.classList.add("initial-loading");window.addEventListener("load",function finalizarCarga(){document.documentElement.classList.remove("initial-loading")});</script>
+    <script src="~/js/panorama.js" defer asp-append-version="true"></script>
+    <script src="~/js/cuenta.js" defer asp-append-version="true"></script>
+</head>
+<body class="acceso">
+    <header class="topline">
+        <a class="brand" asp-controller="Home" asp-action="Index"><img width="42" height="42" src="~/img/cardenal.png" alt="" /> SAMMVS <small>UTTT</small></a>
+        <button type="button" id="tema">◐ Tema</button>
+    </header>
+    <main class="cuenta">
+        <div role="status" class="estado-cuenta"></div>
+        <section class="surface panel tarjeta-cuenta">
+            <div class="eyebrow">SAMMVS · Acceso institucional</div>
+            <h1>@ViewData["Title"]</h1>
+            @RenderBody()
+            <div class="esqueleto-cuenta" aria-hidden="true" hidden></div>
+        </section>
+        <a class="volver" asp-controller="Home" asp-action="Index">← Volver al inicio</a>
+    </main>
+</body>
+</html>

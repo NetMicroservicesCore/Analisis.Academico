@@ -25,6 +25,12 @@ public class MatriculaController(ConfiguracionCarga config, AlmacenCarga almacen
                     IsEssential = true, Path = Request.PathBase.HasValue ? Request.PathBase.Value : "/"
                 });
             }
+            // Aislar lotes por titular sin alterar las sesiones anónimas del modo de evaluación.
+            if (User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value is string titular)
+            {
+                var clave = System.Text.Encoding.UTF8.GetBytes($"{sesion:N}:{titular}");
+                sesion = new Guid(SHA256.HashData(clave).AsSpan(0, 16));
+            }
             return almacen.Carpeta(sesion);
         }
     }

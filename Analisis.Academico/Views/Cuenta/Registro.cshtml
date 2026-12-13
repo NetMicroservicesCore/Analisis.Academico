@@ -1,0 +1,63 @@
+@model RegistroForm
+@inject Analisis.Academico.Services.OpcionesSeguridad Opciones
+@{ ViewData["Title"]="Crear cuenta"; }
+@if(!Opciones.AltaHabilitada){<p class="aviso">El registro está en preparación. Los datos no se guardarán hasta habilitar el servicio.</p>}
+<p class="ayuda">Verifica tu correo institucional y espera la aprobación del administrador para iniciar sesión.</p>
+<form method="post" asp-action="Registro" enctype="multipart/form-data" class="form-cuenta registro">
+    <div asp-validation-summary="All" role="alert" tabindex="-1"></div>
+    <div class="foto-alta">
+        <div class="avatar"><span id="iniciales" aria-hidden="true">+</span><img id="preview" hidden alt="Vista previa de tu foto" /></div>
+        <div class="campo">
+            <label asp-for="Foto">Foto de perfil (opcional)</label>
+            <input asp-for="Foto" type="file" accept="image/jpeg,image/png" aria-describedby="ayuda-foto error-Foto" />
+            <small id="ayuda-foto">JPEG o PNG de hasta 2 MiB.</small>
+            <span asp-validation-for="Foto" id="error-Foto"></span>
+        </div>
+        <button type="button" id="quitar" hidden>Quitar foto</button>
+    </div>
+    <fieldset>
+        <legend>Datos personales</legend>
+        <div class="campo">
+    <label asp-for="Nombres"></label>
+    <input asp-for="Nombres" type="text" autocomplete="given-name" aria-describedby="error-Nombres" required maxlength="100" />
+    <span id="error-Nombres" asp-validation-for="Nombres"></span>
+</div>
+        <div class="campo">
+    <label asp-for="PrimerApellido"></label>
+    <input asp-for="PrimerApellido" type="text" autocomplete="family-name" aria-describedby="error-PrimerApellido" required maxlength="80" />
+    <span id="error-PrimerApellido" asp-validation-for="PrimerApellido"></span>
+</div>
+        <div class="campo">
+    <label asp-for="SegundoApellido"></label>
+    <input asp-for="SegundoApellido" type="text" autocomplete="off" aria-describedby="error-SegundoApellido" maxlength="80" />
+    <span id="error-SegundoApellido" asp-validation-for="SegundoApellido"></span>
+</div>
+        <div class="campo">
+    <label asp-for="Correo"></label>
+    <input asp-for="Correo" type="email" autocomplete="email" aria-describedby="error-Correo" required maxlength="254" />
+    <span id="error-Correo" asp-validation-for="Correo"></span>
+</div>
+    </fieldset>
+    <fieldset>
+        <legend>Datos de acceso</legend>
+        <div class="campo">
+    <label asp-for="Usuario"></label>
+    <input asp-for="Usuario" type="text" autocomplete="username" aria-describedby="error-Usuario" required minlength="4" maxlength="32" autocapitalize="none" />
+    <span id="error-Usuario" asp-validation-for="Usuario"></span>
+</div>
+        <small>De 4 a 32 caracteres. Usa letras sin acentos, números, punto, guion o guion bajo.</small>
+        <div class="campo">
+    <label asp-for="Clave"></label>
+    <div class="secreto"><input asp-for="Clave" type="password" autocomplete="new-password" aria-describedby="error-Clave" required minlength="15" /><button type="button" data-mostrar="Clave" aria-controls="Clave" aria-pressed="false" hidden>Mostrar</button></div>
+    <span id="error-Clave" asp-validation-for="Clave"></span>
+</div>
+        <div class="campo">
+    <label asp-for="Confirmacion"></label>
+    <div class="secreto"><input asp-for="Confirmacion" type="password" autocomplete="new-password" aria-describedby="error-Confirmacion" required /><button type="button" data-mostrar="Confirmacion" aria-controls="Confirmacion" aria-pressed="false" hidden>Mostrar</button></div>
+    <span id="error-Confirmacion" asp-validation-for="Confirmacion"></span>
+</div>
+        <small>Usa una frase de 15 a 128 caracteres. Evita contraseñas comunes.</small>
+    </fieldset>
+    <button type="submit" class="primary">Solicitar cuenta</button>
+</form>
+<p class="pie-cuenta">¿Ya tienes cuenta? <a asp-action="Login">Iniciar sesión</a></p>

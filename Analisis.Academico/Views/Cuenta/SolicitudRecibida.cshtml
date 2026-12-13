@@ -1,0 +1,10 @@
+@{ ViewData["Title"]="Solicitud recibida"; }
+<p role="status">@(TempData["Resultado"]??"Si la solicitud procede, recibirás instrucciones en tu correo institucional.")</p>
+<details>
+    <summary>Solicitar otro enlace de verificación</summary>
+    <form asp-action="ReenviarVerificacion" method="post" class="form-cuenta">
+        <label>Correo institucional<input name="correo" type="email" autocomplete="email" required maxlength="254" /></label>
+        <button type="submit" class="primary">Reenviar enlace</button>
+    </form>
+</details>
+<a asp-action="Login">Volver al inicio de sesión</a>
