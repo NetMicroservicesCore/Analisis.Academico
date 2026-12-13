@@ -26,6 +26,7 @@ public partial class BahilleratosManagerController(IConsultaBachilleratos consul
         }
         catch (PeriodoEstudioInvalidoException)
         {
+            //retornamos un mensaje de error en la peticion
             return BadRequest("Periodo fuera del catálogo del estudio.");
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
