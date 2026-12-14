@@ -173,6 +173,7 @@ public sealed class CuentaController(OpcionesSeguridad opciones, TimeProvider re
     {
         Response.Headers.XContentTypeOptions = "nosniff";
         var datos = repo == null ? null : await repo.FotoAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!, ct);
+        ///response.Headers.CacheControl = "no-store, no-cache, must-revalidate, proxy-revalidate";
         return datos == null ? NoContent() : File(datos, "image/jpeg");
     }
 
