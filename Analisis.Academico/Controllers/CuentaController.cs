@@ -127,6 +127,7 @@ public sealed class CuentaController(OpcionesSeguridad opciones, TimeProvider re
     [HttpGet, AllowAnonymous]
     public IActionResult Login(string? returnUrl = null)
     {
+        // No se puede usar TempData para el retorno porque el usuario aún no está autenticado.
         ViewData["Retorno"] = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         return View(new LoginForm());
     }
